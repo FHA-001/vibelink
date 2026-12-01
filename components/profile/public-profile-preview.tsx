@@ -237,8 +237,8 @@ export function PublicProfilePreview({
       </div>
 
       {/* Profile Content */}
-      <div className="px-6 pb-6 -mt-8">
-        <div className="bg-card rounded-2xl shadow-lg p-6 space-y-5">
+      <div className="px-6 pb-6 -mt-6">
+        <div className="bg-card rounded-2xl border border-border shadow-lg px-6 pb-6 pt-8 space-y-5">
           {/* Bio */}
           {profile.bio && (
             <div>
