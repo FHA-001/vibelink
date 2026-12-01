@@ -54,7 +54,8 @@ export function Turnstile({ onToken, resetSignal = 0 }: TurnstileProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const widgetIdRef = useRef<string | null>(null);
   const onTokenRef = useRef(onToken);
-  // True until the widget has drawn itself, so people see that something is happening
+  // True only while Cloudflare's script is still downloading. Once the widget is drawn,
+  // Cloudflare shows its own "Verifying..." text, so ours must go away.
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -71,17 +72,11 @@ export function Turnstile({ onToken, resetSignal = 0 }: TurnstileProps) {
         widgetIdRef.current = window.turnstile.render(containerRef.current, {
           sitekey: TURNSTILE_SITE_KEY,
           theme: "auto",
-          callback: (token: string) => {
-            setLoading(false);
-            onTokenRef.current(token);
-          },
+          callback: (token: string) => onTokenRef.current(token),
           "expired-callback": () => onTokenRef.current(null),
-          "error-callback": () => {
-            setLoading(false);
-            onTokenRef.current(null);
-          },
-          "before-interactive-callback": () => setLoading(false),
+          "error-callback": () => onTokenRef.current(null),
         });
+        setLoading(false);
       })
       .catch(() => {
         setLoading(false);
@@ -107,12 +102,9 @@ export function Turnstile({ onToken, resetSignal = 0 }: TurnstileProps) {
   if (!TURNSTILE_SITE_KEY) return null;
 
   return (
-    <div className="relative flex min-h-[65px] justify-center">
+    <div className="relative flex min-h-[65px] items-center justify-center">
       {loading && (
-        <p
-          role="status"
-          className="absolute inset-0 flex items-center justify-center text-sm text-muted-foreground"
-        >
+        <p role="status" className="text-sm text-muted-foreground">
           Checking that you are human...
         </p>
       )}
