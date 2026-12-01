@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 declare global {
   interface Window {
@@ -38,6 +38,12 @@ function loadScript(): Promise<void> {
   });
 }
 
+// Start downloading Cloudflare's script as soon as this file loads in the browser,
+// instead of waiting for the widget to mount. A failure here is retried on mount.
+if (typeof window !== "undefined" && TURNSTILE_SITE_KEY) {
+  void loadScript().catch(() => {});
+}
+
 type TurnstileProps = {
   onToken: (token: string | null) => void;
   // Increase this number to reset the widget (tokens work only once)
@@ -48,6 +54,8 @@ export function Turnstile({ onToken, resetSignal = 0 }: TurnstileProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const widgetIdRef = useRef<string | null>(null);
   const onTokenRef = useRef(onToken);
+  // True until the widget has drawn itself, so people see that something is happening
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     onTokenRef.current = onToken;
@@ -63,12 +71,22 @@ export function Turnstile({ onToken, resetSignal = 0 }: TurnstileProps) {
         widgetIdRef.current = window.turnstile.render(containerRef.current, {
           sitekey: TURNSTILE_SITE_KEY,
           theme: "auto",
-          callback: (token: string) => onTokenRef.current(token),
+          callback: (token: string) => {
+            setLoading(false);
+            onTokenRef.current(token);
+          },
           "expired-callback": () => onTokenRef.current(null),
-          "error-callback": () => onTokenRef.current(null),
+          "error-callback": () => {
+            setLoading(false);
+            onTokenRef.current(null);
+          },
+          "before-interactive-callback": () => setLoading(false),
         });
       })
-      .catch(() => onTokenRef.current(null));
+      .catch(() => {
+        setLoading(false);
+        onTokenRef.current(null);
+      });
 
     return () => {
       cancelled = true;
@@ -87,5 +105,18 @@ export function Turnstile({ onToken, resetSignal = 0 }: TurnstileProps) {
   }, [resetSignal]);
 
   if (!TURNSTILE_SITE_KEY) return null;
-  return <div ref={containerRef} className="flex justify-center" />;
+
+  return (
+    <div className="relative flex min-h-[65px] justify-center">
+      {loading && (
+        <p
+          role="status"
+          className="absolute inset-0 flex items-center justify-center text-sm text-muted-foreground"
+        >
+          Checking that you are human...
+        </p>
+      )}
+      <div ref={containerRef} className="flex justify-center" />
+    </div>
+  );
 }
