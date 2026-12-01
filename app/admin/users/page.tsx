@@ -59,6 +59,7 @@ export default function AdminUsersPage() {
   const [sort, setSort] = useState("newest");
   const [page, setPage] = useState(1);
   const [exporting, setExporting] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   // Wait until the person stops typing before searching
   useEffect(() => {
@@ -93,7 +94,7 @@ export default function AdminUsersPage() {
     return () => {
       cancelled = true;
     };
-  }, [queryString, page]);
+    }, [queryString, page, reloadKey]);
 
   // Anyone who is not the admin sees the normal "page not found" page
   if (state === "denied") notFound();
@@ -113,7 +114,14 @@ export default function AdminUsersPage() {
         <p role="alert" className="text-sm text-destructive">
           Could not load users. Please try again.
         </p>
-        <Button className="mt-4" variant="outline" onClick={() => setPage((p) => p)}>
+                <Button
+          className="mt-4"
+          variant="outline"
+          onClick={() => {
+            setState("loading");
+            setReloadKey((k) => k + 1);
+          }}
+        >
           Try again
         </Button>
       </AdminShell>
