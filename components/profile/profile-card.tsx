@@ -209,8 +209,7 @@ export function ProfileCard({
       <div className={cn("px-4 sm:px-6", compact ? "pb-4" : "pb-6")}>
         <div
           className={cn(
-            "rounded-2xl border border-border bg-card shadow-lg",
-            compact ? "-mt-6 space-y-3 p-4" : "-mt-6 space-y-6 px-6 pb-6 pt-8 sm:px-8 sm:pb-8 sm:pt-10"
+            "relative z-10 rounded-2xl border border-border bg-card shadow-lg",            compact ? "-mt-6 space-y-3 p-4" : "-mt-6 space-y-6 px-6 pb-6 pt-8 sm:px-8 sm:pb-8 sm:pt-10"
           )}
         >
           {/* Job Title & Company */}
