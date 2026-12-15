@@ -28,8 +28,8 @@ interface ProfileCardProps {
   qrUrl?: string;
   // Tighter layout that fits one phone screen, for screenshots
   compact?: boolean;
-  // Numbers to show on the card. Only numbers the person made public.
-  contact?: { phone?: string | null; whatsapp?: string | null };
+  // Numbers and email to show on the card. Only details the person made public.
+  contact?: { phone?: string | null; whatsapp?: string | null; email?: string | null };
 }
 
 export function ProfileCard({
@@ -158,10 +158,15 @@ export function ProfileCard({
 
   const interests = profile.interests ?? [];
   const shownInterests = compact ? interests.slice(0, 4) : interests;
-  const extra = profile as ConnectedProfile & { phone?: string | null; whatsapp?: string | null };
-  // A number passed in from outside wins, otherwise use the public number that came with the profile
+  const extra = profile as ConnectedProfile & {
+    phone?: string | null;
+    whatsapp?: string | null;
+    email?: string | null;
+  };
+  // A value passed in from outside wins, otherwise use the public one that came with the profile
   const phone = contact?.phone ?? extra.phone ?? null;
   const whatsapp = contact?.whatsapp ?? extra.whatsapp ?? null;
+  const email = contact?.email ?? extra.email ?? null;
 
   return (
     <motion.article
@@ -209,7 +214,8 @@ export function ProfileCard({
       <div className={cn("px-4 sm:px-6", compact ? "pb-4" : "pb-6")}>
         <div
           className={cn(
-            "relative z-10 rounded-2xl border border-border bg-card shadow-lg",            compact ? "-mt-6 space-y-3 p-4" : "-mt-6 space-y-6 px-6 pb-6 pt-8 sm:px-8 sm:pb-8 sm:pt-10"
+            "relative z-10 rounded-2xl border border-border bg-card shadow-lg",
+            compact ? "-mt-6 space-y-3 p-4" : "-mt-6 space-y-6 px-6 pb-6 pt-8 sm:px-8 sm:pb-8 sm:pt-10"
           )}
         >
           {/* Job Title & Company */}
@@ -253,8 +259,15 @@ export function ProfileCard({
             </div>
           )}
 
-          {/* Social Links */}
-          <SocialLinks profile={profile} compact={compact} phone={phone} whatsapp={whatsapp} />
+          {/* Social Links and public contact details */}
+          <SocialLinks
+            profile={profile}
+            compact={compact}
+            phone={phone}
+            whatsapp={whatsapp}
+            email={email}
+          />
+
           {/* QR Code and Connect Panel */}
           <div
             className={cn(

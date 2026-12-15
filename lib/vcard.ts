@@ -15,11 +15,21 @@ function cleanNumber(value?: string | null): string | null {
   return telHref(value)?.replace("tel:", "") ?? null;
 }
 
-// Numbers a viewer may see but that are not on the profile object,
-// for example a private number the owner approved through a request.
+const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
+// Only a plain email address goes into the contact file
+function cleanEmail(value?: string | null): string | null {
+  const email = value?.trim();
+  if (!email || email.length > 254 || !EMAIL_PATTERN.test(email)) return null;
+  return email;
+}
+
+// Details a viewer may see but that are not on the profile object,
+// for example a private number or email the owner approved through a request.
 export type VCardExtras = {
   phone?: string | null;
   whatsapp?: string | null;
+  email?: string | null;
 };
 
 // Uses only the fields already present on the profile object (plus anything the
@@ -47,9 +57,11 @@ export function buildVCard(
 
   const phone = cleanNumber(extras.phone ?? profile.phone);
   const whatsapp = cleanNumber(extras.whatsapp ?? profile.whatsapp);
+  const email = cleanEmail(extras.email ?? profile.email);
 
   if (phone) lines.push(`TEL;TYPE=CELL:${phone}`);
   if (whatsapp && whatsapp !== phone) lines.push(`TEL;TYPE=CELL:${whatsapp}`);
+  if (email) lines.push(`EMAIL;TYPE=INTERNET:${esc(email)}`);
 
   const urls = [
     profileUrl,

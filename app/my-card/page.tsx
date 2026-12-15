@@ -26,8 +26,7 @@ export default function MyCardPage() {
   const [showQR, setShowQR] = useState(false);
   const [downloadError, setDownloadError] = useState("");
   const [stats, setStats] = useState<ViewStats | null>(null);
-  const [numbers, setNumbers] = useState<{ phone?: string | null; whatsapp?: string | null }>({});
-  const qrRef = useRef<HTMLCanvasElement>(null);
+  const [numbers, setNumbers] = useState<{ phone?: string | null; whatsapp?: string | null; email?: string | null }>({});  const qrRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     checkAuth();
@@ -51,11 +50,12 @@ export default function MyCardPage() {
       setProfile(userProfile);
       getMyViewStats().then(setStats);
             getMyContactDetails().then((raw) => {
-        const details = raw as { phone?: string | null; whatsapp?: string | null } | null;
+        const details = raw as { phone?: string | null; whatsapp?: string | null; email?: string | null } | null;
         const visibility = userProfile.profile_visibility;
         setNumbers({
           phone: visibility?.phone ? details?.phone ?? null : null,
           whatsapp: visibility?.whatsapp ? details?.whatsapp ?? null : null,
+          email: visibility?.email ? details?.email ?? null : null,
         });
       });
     } catch (error) {

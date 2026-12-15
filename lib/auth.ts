@@ -21,6 +21,7 @@ export interface ProfileVisibility {
   instagram: boolean;
   phone?: boolean;
   whatsapp?: boolean;
+  email?: boolean;
 }
 
 // Public profile type - fields can be null if not visible to strangers
@@ -41,6 +42,7 @@ export interface PublicProfile {
   // Present only when the owner made the number public (or, for WhatsApp, the viewer is connected)
   phone?: string | null;
   whatsapp?: string | null;
+  email?: string | null;
 }
 
 // Connected profile type- what connected users get from RPC

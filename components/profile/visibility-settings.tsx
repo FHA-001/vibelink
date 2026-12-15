@@ -8,6 +8,7 @@ import {
   Globe,
   Info,
   Lock,
+  Mail,
   MessageCircle,
   MessageSquare,
   Phone,
@@ -47,6 +48,12 @@ const LINK_FIELDS: Field[] = [
 ];
 
 const CONTACT_FIELDS: Field[] = [
+  {
+    key: "email",
+    label: "Email address",
+    description: "Public: anyone can see and email you. Private: people ask and you approve.",
+    Icon: Mail,
+  },
   {
     key: "phone",
     label: "Phone number",
@@ -202,7 +209,7 @@ export function VisibilitySettings({ value, onChange, disabled = false }: Props)
 
   const allFields = [...ABOUT_FIELDS, ...LINK_FIELDS, ...CONTACT_FIELDS];
   const publicCount = allFields.filter((field) => !!value[field.key]).length;
-  const contactPublic = !!value.phone || !!value.whatsapp;
+  const contactPublic = !!value.phone || !!value.whatsapp || !!value.email;
 
   return (
     <section
@@ -238,7 +245,7 @@ export function VisibilitySettings({ value, onChange, disabled = false }: Props)
             <div>
               <p className="text-sm font-semibold text-ivory">Private</p>
               <p className="text-xs text-ivory/70">
-                Hidden from strangers. Your phone number is shared only when you approve a request.
+                Hidden from strangers. Your email and phone number are shared only when you approve a request.
               </p>
             </div>
           </div>
@@ -253,7 +260,7 @@ export function VisibilitySettings({ value, onChange, disabled = false }: Props)
         <FieldGroup title="About you" fields={ABOUT_FIELDS} value={value} disabled={disabled} onToggle={toggle} />
         <FieldGroup title="Links" fields={LINK_FIELDS} value={value} disabled={disabled} onToggle={toggle} />
         <FieldGroup
-          title="Contact numbers"
+          title="Contact details"
           fields={CONTACT_FIELDS}
           value={value}
           disabled={disabled}
@@ -267,9 +274,9 @@ export function VisibilitySettings({ value, onChange, disabled = false }: Props)
               <Info className="mt-0.5 size-5 shrink-0 text-gold" aria-hidden="true" />
               <p className="text-xs text-foreground">
                 Anyone who visits your profile, even without an account, can see and copy a public
-                number. Public numbers are often used for spam and scams. You can switch it back
-                to private at any time. Save your number in Contact details above, then press Save
-                Changes below.
+                email or number. Public contact details are often used for spam and scams. You can
+                switch them back to private at any time. Save your details in Contact details above,
+                then press Save Changes below.
               </p>
             </div>
           )}

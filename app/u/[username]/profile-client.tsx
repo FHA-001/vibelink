@@ -70,7 +70,7 @@ export function PublicProfileClient({ params }: Props) {
   const [followUpDate, setFollowUpDate] = useState('');
 
   // Private number the owner approved for this viewer, added to Save to contacts
-  const [approvedContact, setApprovedContact] = useState<{ phone?: string | null } | null>(null);
+  const [approvedContact, setApprovedContact] = useState<{ phone?: string | null; email?: string | null } | null>(null);
 
   // Type guard to check if profile has full connected user data
   const isFullProfile = (profile: ConnectedProfile | PublicProfile): profile is ConnectedProfile => {
@@ -651,7 +651,7 @@ export function PublicProfileClient({ params }: Props) {
             {!isOwner && (
               <ContactRequestCard
                 ownerId={profile.id}
-                onCardChange={(c: ContactCard | null) => setApprovedContact(c ? { phone: c.phone } : null)}
+                onCardChange={(c: ContactCard | null) => setApprovedContact(c ? { phone: c.phone, email: c.email } : null)}
               />
             )}
 

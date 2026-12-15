@@ -119,7 +119,7 @@ export function ContactDetailsCard() {
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
             Private by default. People ask for your email or phone, and you approve each request.
-            To show your phone or WhatsApp number publicly, use Profile Visibility below.
+            To show your email, phone or WhatsApp number publicly, use Profile Visibility below.
           </p>
         </div>
       </div>

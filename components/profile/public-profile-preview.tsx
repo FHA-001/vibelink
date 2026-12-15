@@ -40,6 +40,9 @@ export function PublicProfilePreview({
   const [unblockDialogOpen, setUnblockDialogOpen] = useState(false);
   const [isBlocked, setIsBlocked] = useState(false);
 
+  // Numbers and email only arrive on the profile when the owner made them public
+  const numbers = profile as { phone?: string | null; whatsapp?: string | null; email?: string | null };
+
   // Check block state on mount and when profile changes
   useEffect(() => {
     const checkBlockState = async () => {
@@ -263,8 +266,13 @@ export function PublicProfilePreview({
             </div>
           )}
 
-          {/* Social Links */}
-          <SocialLinks profile={profile} />
+          {/* Social Links and public contact details */}
+          <SocialLinks
+            profile={profile}
+            phone={numbers.phone ?? null}
+            whatsapp={numbers.whatsapp ?? null}
+            email={numbers.email ?? null}
+          />
 
           {/* Know More Button */}
           {!isOwner && (
