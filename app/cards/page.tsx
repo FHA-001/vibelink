@@ -19,11 +19,12 @@ const TIERS = [
     name: "Essential",
     price: "₦8,500",
     note: "per card",
-    blurb: "A professional card for one person.",
+    blurb: "Design it yourself in minutes, from our ready-made looks.",
     features: [
-      "Personalised full-colour print, front and back",
+      "Choose a look: light or dark, fonts and colours",
+      "Your name, title and your own QR code are placed for you",
+      "Printed in full colour, front and back",
       "NFC chip set to your profile",
-      "Your own QR code printed on the card",
       "Standard packaging",
     ],
     highlight: false,
@@ -32,25 +33,27 @@ const TIERS = [
     name: "Premium",
     price: "₦11,500",
     note: "per card",
-    blurb: "For people who want a fully custom look.",
+    blurb: "We design it for you, using your logo, colours and ideas.",
     features: [
+      "A design made for you, not picked from a list",
+      "Up to 2 rounds of changes before printing",
       "Everything in Essential",
-      "Fully custom design with 2 revisions",
       "Premium presentation box",
-      "A short setup call for your profile",
+      "Help setting up your profile over WhatsApp",
     ],
     highlight: true,
   },
   {
     name: "Team",
-    price: "₦38,000",
-    note: "for 5 cards",
-    blurb: "Matching cards for a small team.",
+    price: "₦8,000",
+    note: "per card, from 5 cards",
+    blurb: "Matching cards for a company or group.",
     features: [
-      "5 cards with matching company branding",
-      "One profile and one design per person",
-      "NFC and QR set up for every card",
-      "Larger teams are quoted individually",
+      "One company design made by us, with your logo and colours",
+      "Each person gets their own name, title and QR code",
+      "Each person has their own free profile",
+      "The same price per card at any quantity from 5 up",
+      "Want a different look for each person? Choose Premium",
     ],
     highlight: false,
   },
@@ -63,7 +66,7 @@ const STEPS = [
   },
   {
     title: "Choose your design",
-    text: "Pick the look that fits you. We use your own profile link for the QR code.",
+    text: "Pick a look yourself, or let us design it. Your own profile link becomes the QR code.",
   },
   {
     title: "We print and set it up",
@@ -91,6 +94,10 @@ const FAQ = [
   {
     q: "Can I change my details later?",
     a: "Yes. Update your profile at any time. The card keeps pointing to it, so you never need a new card for a new job title or phone number.",
+  },
+  {
+    q: "How do team orders work?",
+    a: "Everyone on the team creates their own free profile first. You send us the list of usernames and your logo, and we make one matching design with each person's name and QR code on it.",
   },
   {
     q: "What about delivery?",
@@ -174,7 +181,7 @@ export default function CardsPage() {
                       )}
                     </div>
                     <p className="mt-2 text-sm text-muted-foreground">{tier.blurb}</p>
-                    <p className="mt-6 flex items-baseline gap-2">
+                    <p className="mt-6 flex flex-wrap items-baseline gap-x-2">
                       <span className="font-heading text-4xl font-semibold text-navy">{tier.price}</span>
                       <span className="text-sm text-muted-foreground">{tier.note}</span>
                     </p>
