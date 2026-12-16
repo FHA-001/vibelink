@@ -139,6 +139,12 @@ export default function CardsPage() {
                 >
                   See the options
                 </a>
+                <Link
+                  href="/cards/design"
+                  className={buttonVariants({ variant: "outline", size: "lg" })}
+                >
+                  Design your card
+                </Link>
               </div>
             </Reveal>
             <Reveal>
