@@ -6,6 +6,7 @@ import { Footer } from "@/components/footer";
 import { Reveal } from "@/components/motion";
 import { WaitlistButton } from "@/components/waitlist-button";
 import { buttonVariants } from "@/components/ui/button";
+import { CARD_PRICES, formatNaira } from "@/lib/card-pricing";
 
 export const metadata: Metadata = {
   title: "VibeLink Cards | NFC and QR cards for your profile",
@@ -13,16 +14,17 @@ export const metadata: Metadata = {
     "A personalised card with an NFC chip and a printed QR code that opens your free VibeLink profile. Reserve your place for the first batch.",
 };
 
-// Edit the prices and lists here. The page updates everywhere.
+// Prices live in lib/card-pricing.ts. Edit the lists here.
 const TIERS = [
   {
     name: "Essential",
-    price: "₦8,500",
+    price: formatNaira(CARD_PRICES.essential),
     note: "per card",
     blurb: "Design it yourself in minutes, from our ready-made looks.",
     features: [
-      "Choose a look: light or dark, fonts and colours",
-      "Your name, title and your own QR code are placed for you",
+      "3 layouts and 4 fonts",
+      "Light or dark card, with 6 accent colours",
+      "Your name, title and your own QR code on the front",
       "Printed in full colour, front and back",
       "NFC chip set to your profile",
       "Standard packaging",
@@ -31,21 +33,21 @@ const TIERS = [
   },
   {
     name: "Premium",
-    price: "₦11,500",
+    price: formatNaira(CARD_PRICES.premium),
     note: "per card",
-    blurb: "We design it for you, using your logo, colours and ideas.",
+    blurb: "Make it truly yours, with your own logo and colours.",
     features: [
-      "A design made for you, not picked from a list",
-      "Up to 2 rounds of changes before printing",
       "Everything in Essential",
+      "Upload your logo and place it anywhere on the card",
+      "9 layouts and 10 fonts",
+      "Any colour for the whole card, from a colour grid or your own hex code",
       "Premium presentation box",
-      "Help setting up your profile over WhatsApp",
     ],
     highlight: true,
   },
   {
     name: "Team",
-    price: "₦8,000",
+    price: formatNaira(CARD_PRICES.team),
     note: "per card, from 5 cards",
     blurb: "Matching cards for a company or group.",
     features: [
@@ -65,8 +67,8 @@ const STEPS = [
     text: "Your VibeLink profile is free, with or without a card.",
   },
   {
-    title: "Choose your design",
-    text: "Pick a look yourself, or let us design it. Your own profile link becomes the QR code.",
+    title: "Design your card",
+    text: "Pick Essential or Premium and see your card change as you go. Your own profile link becomes the QR code.",
   },
   {
     title: "We print and set it up",
@@ -96,6 +98,14 @@ const FAQ = [
     a: "Yes. Update your profile at any time. The card keeps pointing to it, so you never need a new card for a new job title or phone number.",
   },
   {
+    q: "Can I put my own logo on the card?",
+    a: "Yes, with the Premium card. You upload your logo and place it where you like. Only upload a logo you have the right to use.",
+  },
+  {
+    q: "Why is there a plain edge around the card?",
+    a: "Our printer cannot print right to the very edge of a card. Every design has a clean border built in, so nothing important is ever cut off.",
+  },
+  {
     q: "How do team orders work?",
     a: "Everyone on the team creates their own free profile first. You send us the list of usernames and your logo, and we make one matching design with each person's name and QR code on it.",
   },
@@ -105,7 +115,7 @@ const FAQ = [
   },
   {
     q: "When can I order?",
-    a: "Orders are not open yet. Reserve a place below and we will email you when the first batch is ready.",
+    a: "Orders are not open yet. You can design and save your card now, and reserve a place below. We will email you when the first batch is ready.",
   },
 ];
 
@@ -130,21 +140,21 @@ export default function CardsPage() {
                 VibeLink profile on any phone, with no app to install.
               </p>
               <div className="mt-8 flex flex-wrap items-center gap-3">
-                <a href="#reserve" className={buttonVariants({ size: "lg" })}>
-                  Reserve yours
-                </a>
+                <Link href="/cards/design" className={buttonVariants({ size: "lg" })}>
+                  Design your card
+                </Link>
                 <a
                   href="#options"
                   className={buttonVariants({ variant: "outline", size: "lg" })}
                 >
                   See the options
                 </a>
-                <Link
-                  href="/cards/design"
+                <a
+                  href="#reserve"
                   className={buttonVariants({ variant: "outline", size: "lg" })}
                 >
-                  Design your card
-                </Link>
+                  Reserve yours
+                </a>
               </div>
             </Reveal>
             <Reveal>
@@ -199,16 +209,16 @@ export default function CardsPage() {
                         </li>
                       ))}
                     </ul>
-                    <a
-                      href="#reserve"
+                    <Link
+                      href={tier.name === "Team" ? "#reserve" : "/cards/design"}
                       className={buttonVariants({
                         variant: tier.highlight ? "default" : "outline",
                         size: "lg",
                         className: "mt-8 w-full",
                       })}
                     >
-                      Reserve
-                    </a>
+                      {tier.name === "Team" ? "Reserve" : `Design your ${tier.name} card`}
+                    </Link>
                   </article>
                 </Reveal>
               ))}

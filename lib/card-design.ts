@@ -7,56 +7,172 @@ export const CARD_HEIGHT = 638;
 // The QR code always points to the live site, whichever page draws the card
 export const SITE_URL = "https://www.vibelink.name.ng";
 
-export const THEMES = ["light", "dark"] as const;
-export const LAYOUTS = ["classic", "centered", "bold"] as const;
-export const FONT_KEYS = ["modern", "classic", "friendly", "compact"] as const;
-export const ACCENT_KEYS = ["gold", "teal", "coral", "sky", "violet", "rose"] as const;
+// ---------- Card types ----------
 
-export type CardTheme = (typeof THEMES)[number];
-export type CardLayout = (typeof LAYOUTS)[number];
-export type CardFontKey = (typeof FONT_KEYS)[number];
-export type CardAccent = (typeof ACCENT_KEYS)[number];
+export const CARD_TIERS = ["essential", "premium"] as const;
+export type CardTier = (typeof CARD_TIERS)[number];
 
-export const THEME_LABELS: Record<CardTheme, string> = {
-  light: "Light",
-  dark: "Dark",
+export const TIER_LABELS: Record<CardTier, string> = {
+  essential: "Essential",
+  premium: "Premium",
 };
+
+// ---------- Layouts ----------
+
+export const ESSENTIAL_LAYOUTS = ["classic", "centered", "bold"] as const;
+export const PREMIUM_LAYOUTS = ["split", "minimal", "stripe", "frame", "banner", "mirror"] as const;
+export const LAYOUTS = [...ESSENTIAL_LAYOUTS, ...PREMIUM_LAYOUTS] as const;
+export type CardLayout = (typeof LAYOUTS)[number];
 
 export const LAYOUT_LABELS: Record<CardLayout, string> = {
   classic: "Classic",
   centered: "Centered",
   bold: "Bold",
+  split: "Split",
+  minimal: "Minimal",
+  stripe: "Stripe",
+  frame: "Frame",
+  banner: "Banner",
+  mirror: "Mirror",
 };
 
-// onAccent is the text colour used on top of the accent colour
-export const ACCENTS: Record<CardAccent, { label: string; hex: string; onAccent: string }> = {
-  gold: { label: "Gold", hex: "#C9A227", onAccent: "#182D3A" },
-  teal: { label: "Teal", hex: "#2A9D8F", onAccent: "#0F2A33" },
-  coral: { label: "Coral", hex: "#E76F51", onAccent: "#182D3A" },
-  sky: { label: "Sky", hex: "#3B82C4", onAccent: "#FFFFFF" },
-  violet: { label: "Violet", hex: "#7C5CBF", onAccent: "#FFFFFF" },
-  rose: { label: "Rose", hex: "#D6457E", onAccent: "#FFFFFF" },
-};
+// ---------- Fonts ----------
 
-export const THEME_COLORS: Record<
-  CardTheme,
-  { bg: string; text: string; muted: string; border: string }
-> = {
-  dark: { bg: "#182D3A", text: "#F8F4E9", muted: "rgba(248, 244, 233, 0.72)", border: "rgba(255,255,255,0.12)" },
-  light: { bg: "#FBF8F0", text: "#182D3A", muted: "#5B6B75", border: "rgba(24, 45, 58, 0.14)" },
-};
+export const ESSENTIAL_FONTS = ["modern", "classic", "friendly", "compact"] as const;
+export const PREMIUM_FONTS = [
+  "poppins",
+  "montserrat",
+  "lora",
+  "spacegrotesk",
+  "robotoslab",
+  "cormorant",
+] as const;
+export const FONT_KEYS = [...ESSENTIAL_FONTS, ...PREMIUM_FONTS] as const;
+export type CardFontKey = (typeof FONT_KEYS)[number];
+
+// ---------- Colours ----------
+
+// Essential: two card colours and six accents
+export const ESSENTIAL_BACKGROUNDS = [
+  { label: "Dark", hex: "#182D3A" },
+  { label: "Light", hex: "#FBF8F0" },
+] as const;
+
+export const ESSENTIAL_ACCENTS = [
+  { label: "Gold", hex: "#C9A227" },
+  { label: "Teal", hex: "#2A9D8F" },
+  { label: "Coral", hex: "#E76F51" },
+  { label: "Sky", hex: "#3B82C4" },
+  { label: "Violet", hex: "#7C5CBF" },
+  { label: "Rose", hex: "#D6457E" },
+] as const;
+
+// Premium: a colour grid for the whole card, and one for the accent
+export const BG_SWATCHES: string[] = [
+  "#FFFFFF", "#FBF8F0", "#F3EDE0", "#ECEFF1", "#D8DEE3", "#B8C2CC",
+  "#7A8794", "#4B5A66", "#2B3C48", "#182D3A", "#0F1B24", "#000000",
+  "#FFF4D6", "#F6D58E", "#C9A227", "#E76F51", "#B5452B", "#7A2E1F",
+  "#DFF3EE", "#7FCFC1", "#2A9D8F", "#1D6F66", "#124A45", "#0B2E2B",
+  "#DCEBFA", "#8DB8E6", "#3B82C4", "#24508A", "#7C5CBF", "#46317A",
+  "#FBE0EA", "#F08CB0", "#D6457E", "#8E1F4E", "#2F4F3A", "#5C4033",
+];
+
+export const ACCENT_SWATCHES: string[] = [
+  "#C9A227", "#E0B84A", "#E76F51", "#B5452B", "#D6457E", "#8E1F4E",
+  "#7C5CBF", "#46317A", "#6366F1", "#3B82C4", "#24508A", "#06B6D4",
+  "#2A9D8F", "#1D6F66", "#14B8A6", "#4CAF50", "#2E7D32", "#F59E0B",
+  "#EC4899", "#182D3A", "#0F1B24", "#5B6B75", "#B8C2CC", "#FFFFFF",
+];
+
+// "#abc", "abc", "#aabbcc" all become "#AABBCC". Anything else is rejected.
+export function normalizeHex(value: string | null | undefined): string | null {
+  if (!value) return null;
+  let v = value.trim().replace(/^#/, "");
+  if (/^[0-9a-fA-F]{3}$/.test(v)) {
+    v = v
+      .split("")
+      .map((c) => c + c)
+      .join("");
+  }
+  if (!/^[0-9a-fA-F]{6}$/.test(v)) return null;
+  return `#${v.toUpperCase()}`;
+}
+
+function channel(value: number): number {
+  const c = value / 255;
+  return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+}
+
+export function hexToRgb(hex: string): [number, number, number] {
+  const h = normalizeHex(hex) ?? "#000000";
+  return [
+    parseInt(h.slice(1, 3), 16),
+    parseInt(h.slice(3, 5), 16),
+    parseInt(h.slice(5, 7), 16),
+  ];
+}
+
+export function luminance(hex: string): number {
+  const [r, g, b] = hexToRgb(hex);
+  return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+}
+
+function contrast(a: string, b: string): number {
+  const la = luminance(a);
+  const lb = luminance(b);
+  const hi = Math.max(la, lb);
+  const lo = Math.min(la, lb);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+const INK = "#182D3A";
+const PAPER = "#F8F4E9";
+
+// The text colour that stays readable on any card colour the customer picks
+export function cardPalette(bg: string): {
+  text: string;
+  muted: string;
+  border: string;
+  lightBg: boolean;
+} {
+  const darkText = contrast(bg, INK) >= contrast(bg, PAPER);
+  return {
+    text: darkText ? INK : PAPER,
+    muted: darkText ? "rgba(24, 45, 58, 0.72)" : "rgba(248, 244, 233, 0.76)",
+    border: darkText ? "rgba(24, 45, 58, 0.16)" : "rgba(255, 255, 255, 0.16)",
+    lightBg: luminance(bg) > 0.7,
+  };
+}
+
+// Text colour to use on top of the accent colour
+export function onColor(hex: string): string {
+  return contrast(hex, INK) >= contrast(hex, "#FFFFFF") ? INK : "#FFFFFF";
+}
+
+// ---------- Text and logo limits ----------
 
 export const TEXT_LIMITS = { name: 40, title: 50, company: 50 } as const;
 
+// About 280 KB of picture data once it is stored as text
+export const LOGO_MAX_CHARS = 380000;
+
+// ---------- The design ----------
+
 export type CardDesign = {
-  theme: CardTheme;
+  tier: CardTier;
   layout: CardLayout;
   font: CardFontKey;
-  accent: CardAccent;
+  bgColor: string; // "#RRGGBB"
+  accent: string; // "#RRGGBB"
   displayName: string;
   title: string;
   company: string;
   showCompany: boolean;
+  // Premium only
+  logoData: string | null;
+  logoX: number; // centre of the logo, 0 to 1 across the card
+  logoY: number; // centre of the logo, 0 to 1 down the card
+  logoScale: number; // logo width as a share of the card width
 };
 
 export function defaultDesign(seed: {
@@ -65,14 +181,45 @@ export function defaultDesign(seed: {
   company?: string | null;
 }): CardDesign {
   return {
-    theme: "dark",
+    tier: "essential",
     layout: "classic",
     font: "modern",
-    accent: "gold",
+    bgColor: "#FBF8F0",
+    accent: "#2A9D8F",
     displayName: (seed.name ?? "").slice(0, TEXT_LIMITS.name),
     title: (seed.title ?? "").slice(0, TEXT_LIMITS.title),
     company: (seed.company ?? "").slice(0, TEXT_LIMITS.company),
     showCompany: true,
+    logoData: null,
+    logoX: 0.2,
+    logoY: 0.22,
+    logoScale: 0.16,
+  };
+}
+
+function inList(list: readonly string[], value: string): boolean {
+  return list.includes(value);
+}
+
+// Brings a design back inside the rules of a tier (used when someone moves from Premium to Essential)
+export function coerceToTier(design: CardDesign, tier: CardTier): CardDesign {
+  if (tier === "premium") return { ...design, tier };
+
+  const essentialBackgrounds = ESSENTIAL_BACKGROUNDS.map((b) => b.hex as string);
+  const essentialAccents = ESSENTIAL_ACCENTS.map((a) => a.hex as string);
+
+  return {
+    ...design,
+    tier,
+    layout: inList(ESSENTIAL_LAYOUTS, design.layout) ? design.layout : "classic",
+    font: inList(ESSENTIAL_FONTS, design.font) ? design.font : "modern",
+    bgColor: essentialBackgrounds.includes(design.bgColor)
+      ? design.bgColor
+      : luminance(design.bgColor) > 0.5
+        ? "#FBF8F0"
+        : "#182D3A",
+    accent: essentialAccents.includes(design.accent) ? design.accent : "#2A9D8F",
+    logoData: null,
   };
 }
 
@@ -87,6 +234,11 @@ function pick<T extends string>(value: unknown, allowed: readonly T[], fallback:
     : fallback;
 }
 
+function num(value: unknown, fallback: number): number {
+  const n = typeof value === "string" ? Number(value) : value;
+  return typeof n === "number" && Number.isFinite(n) ? n : fallback;
+}
+
 export async function getMyCardDesign(): Promise<CardDesign | null> {
   const supabase = createClient();
   const { data, error } = await supabase.rpc("get_my_card_design");
@@ -99,14 +251,19 @@ export async function getMyCardDesign(): Promise<CardDesign | null> {
 
   const row = data as Record<string, unknown>;
   return {
-    theme: pick(row.theme, THEMES, "dark"),
+    tier: pick(row.tier, CARD_TIERS, "essential"),
     layout: pick(row.layout, LAYOUTS, "classic"),
     font: pick(row.font, FONT_KEYS, "modern"),
-    accent: pick(row.accent, ACCENT_KEYS, "gold"),
+    bgColor: normalizeHex(typeof row.bg_color === "string" ? row.bg_color : null) ?? "#FBF8F0",
+    accent: normalizeHex(typeof row.accent_color === "string" ? row.accent_color : null) ?? "#2A9D8F",
     displayName: typeof row.display_name === "string" ? row.display_name : "",
     title: typeof row.title === "string" ? row.title : "",
     company: typeof row.company === "string" ? row.company : "",
     showCompany: row.show_company !== false,
+    logoData: typeof row.logo_data === "string" && row.logo_data ? row.logo_data : null,
+    logoX: num(row.logo_x, 0.2),
+    logoY: num(row.logo_y, 0.22),
+    logoScale: num(row.logo_scale, 0.16),
   };
 }
 
@@ -114,15 +271,22 @@ export async function saveMyCardDesign(
   design: CardDesign
 ): Promise<{ success: boolean; error?: string }> {
   const supabase = createClient();
+  const premium = design.tier === "premium";
+
   const { error } = await supabase.rpc("save_my_card_design", {
-    p_theme: design.theme,
+    p_tier: design.tier,
     p_layout: design.layout,
     p_font: design.font,
-    p_accent: design.accent,
+    p_bg_color: design.bgColor,
+    p_accent_color: design.accent,
     p_name: design.displayName,
     p_title: design.title,
     p_company: design.company,
     p_show_company: design.showCompany,
+    p_logo_data: premium ? design.logoData : null,
+    p_logo_x: Number(design.logoX.toFixed(4)),
+    p_logo_y: Number(design.logoY.toFixed(4)),
+    p_logo_scale: Number(design.logoScale.toFixed(4)),
   });
 
   if (error) {
