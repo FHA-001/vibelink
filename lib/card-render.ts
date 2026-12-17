@@ -31,6 +31,8 @@ export type RenderOptions = {
   design: CardDesign;
   username: string;
   font: FontSpec;
+  // The Compact font, always used for the small "POWERED BY VIBELINK" line
+  compactFont: FontSpec;
   assets: CardAssets;
 };
 
@@ -107,7 +109,7 @@ const PLANS: Record<CardLayout, FrontPlan> = {
     nameLines: 1,
     titleY: 238,
     companyY: 278,
-    qr: { x: (W - 236) / 2, y: 326, size: 236, border: "accent" },
+    qr: { x: (W - 236) / 2, y: 320, size: 236, border: "accent" },
   },
   bold: {
     decor: "band",
@@ -181,8 +183,8 @@ const PLANS: Record<CardLayout, FrontPlan> = {
     nameY: 262,
     nameMax: 70,
     nameLines: 1,
-    titleY: 528,
-    companyY: 568,
+    titleY: 514,
+    companyY: 550,
     subOnAccent: true,
     qr: { x: RIGHT - 240, y: 150, size: 240, border: "accent" },
   },
@@ -211,6 +213,22 @@ const BACK_DECOR: Record<CardLayout, Decor> = {
   frame: "frame",
   banner: "band",
   mirror: "swoosh",
+};
+
+// "POWERED BY VIBELINK" sits at the bottom of the front, placed so it never meets the decoration
+const POWERED: Record<
+  CardLayout,
+  { x: number; y: number; align: "left" | "center" | "right"; onAccent?: boolean }
+> = {
+  classic: { x: W / 2, y: 586, align: "center" },
+  centered: { x: W / 2, y: 588, align: "center" },
+  bold: { x: W / 2, y: 586, align: "center" },
+  split: { x: LEFT, y: 582, align: "left", onAccent: true },
+  minimal: { x: W / 2, y: 586, align: "center" },
+  stripe: { x: RIGHT, y: 582, align: "right" },
+  frame: { x: W / 2, y: 556, align: "center" },
+  banner: { x: W / 2, y: 588, align: "center", onAccent: true },
+  mirror: { x: W / 2, y: 586, align: "center" },
 };
 
 // ---------- Drawing helpers ----------
@@ -572,17 +590,18 @@ function drawTap(
   });
 }
 
-// The VibeLink logo and the word "VibeLink" (the back of the card only)
+// The VibeLink logo and the web address, on one line (the back of the card only)
 function drawBrand(
   ctx: CanvasRenderingContext2D,
   o: { x: number; y: number; color: string; font: FontSpec; logo: HTMLImageElement | null }
 ) {
-  const logoSize = 52;
+  const logoSize = 46;
   const gap = 14;
-  const textSize = 36;
+  const textSize = 30;
+  const text = "vibelink.name.ng";
 
   ctx.font = `${o.font.nameWeight} ${textSize}px ${o.font.family}`;
-  const textWidth = ctx.measureText("VibeLink").width;
+  const textWidth = ctx.measureText(text).width;
   const logoWidth = o.logo ? logoSize + gap : 0;
   let x = o.x - (logoWidth + textWidth) / 2;
 
@@ -595,7 +614,40 @@ function drawBrand(
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
   ctx.font = `${o.font.nameWeight} ${textSize}px ${o.font.family}`;
-  ctx.fillText("VibeLink", x, o.y + textSize * 0.35);
+  ctx.fillText(text, x, o.y + textSize * 0.35);
+}
+
+// A very small "POWERED BY VIBELINK" in capitals, always in the Compact font
+function drawPowered(
+  ctx: CanvasRenderingContext2D,
+  o: {
+    x: number;
+    y: number;
+    align: "left" | "center" | "right";
+    color: string;
+    font: FontSpec;
+  }
+) {
+  const text = "POWERED BY VIBELINK";
+  const size = 20;
+  const spacing = 3;
+
+  ctx.font = `${o.font.nameWeight} ${size}px ${o.font.family}`;
+  const letters = text.split("");
+  const widths = letters.map((letter) => ctx.measureText(letter).width);
+  const total = widths.reduce((sum, w) => sum + w, 0) + spacing * (letters.length - 1);
+
+  let x = o.x;
+  if (o.align === "center") x = o.x - total / 2;
+  if (o.align === "right") x = o.x - total;
+
+  ctx.fillStyle = o.color;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+  letters.forEach((letter, index) => {
+    ctx.fillText(letter, x, o.y);
+    x += widths[index] + spacing;
+  });
 }
 
 // The QR code, with the small VibeLink logo in the middle (highest error correction)
@@ -705,6 +757,15 @@ function drawFront(ctx: CanvasRenderingContext2D, o: RenderOptions) {
     border: palette.border,
   });
 
+  const powered = POWERED[design.layout];
+  drawPowered(ctx, {
+    x: powered.x,
+    y: powered.y,
+    align: powered.align,
+    color: powered.onAccent ? onAccent : palette.muted,
+    font: o.compactFont,
+  });
+
   // The customer's own logo (Premium), drawn last so it is never hidden
   if (design.tier === "premium") {
     const rect = userLogoRect(design, assets.userLogo);
@@ -723,23 +784,22 @@ function drawBack(ctx: CanvasRenderingContext2D, o: RenderOptions) {
   paintBase(ctx, design.bgColor);
   drawDecor(ctx, decor, design.accent);
 
-  const top = band ? 370 : 290;
-  const common = {
+  // One line, smaller, like the sample card
+  drawLine(ctx, "Break the ice. Build real connections.", {
     x: W / 2,
-    align: "center" as CanvasTextAlign,
+    y: band ? 350 : 290,
+    align: "center",
     weight: font.nameWeight,
     family: font.family,
-    maxSize: 52,
-    minSize: 28,
-    maxWidth: 780,
+    maxSize: 38,
+    minSize: 20,
+    maxWidth: 800,
     color: palette.text,
-  };
-  drawLine(ctx, "Break the ice.", { ...common, y: top });
-  drawLine(ctx, "Build real connections.", { ...common, y: top + 62 });
+  });
 
   drawBrand(ctx, {
     x: W / 2,
-    y: top + 62 + 100,
+    y: 500,
     color: palette.text,
     font,
     logo: assets.logo,

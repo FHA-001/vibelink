@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, Download, ImagePlus, Loader2, Save, Trash2 } from "lucide-react";
+import { Check, Download, ImagePlus, Loader2, Minus, Plus, Save, Trash2 } from "lucide-react";
 import { QRCodeCanvas } from "qrcode.react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -292,13 +292,15 @@ export function CardDesigner({ username, initial, isAdmin }: Props) {
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [userLogo, setUserLogo] = useState<LogoSource | null>(null);
-  const [moveMode, setMoveMode] = useState(false);
   const [uploading, setUploading] = useState(false);
+  // On a phone only one side of the card shows at a time, so the preview stays small
+  const [side, setSide] = useState<"front" | "back">("front");
 
   const frontRef = useRef<HTMLCanvasElement>(null);
   const backRef = useRef<HTMLCanvasElement>(null);
   const qrRef = useRef<HTMLCanvasElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
   const premiumBackup = useRef<CardDesign | null>(null);
   const dragRef = useRef<{ dx: number; dy: number } | null>(null);
 
@@ -334,7 +336,8 @@ export function CardDesigner({ username, initial, isAdmin }: Props) {
 
     (async () => {
       const font = CARD_FONTS[design.font];
-      await ensureCardFont(font);
+      const compactFont = CARD_FONTS.compact;
+      await Promise.all([ensureCardFont(font), ensureCardFont(compactFont)]);
       const logo = await loadBrandLogo();
       if (cancelled) return;
 
@@ -342,6 +345,7 @@ export function CardDesigner({ username, initial, isAdmin }: Props) {
         design,
         username,
         font,
+        compactFont,
         assets: { logo, userLogo, qr: qrRef.current },
       };
       if (frontRef.current) renderCard(frontRef.current, "front", options);
@@ -366,7 +370,6 @@ export function CardDesigner({ username, initial, isAdmin }: Props) {
         next.accent !== design.accent ||
         !!design.logoData;
       setDesign(next);
-      setMoveMode(false);
       if (changed) {
         toast({
           title: "Switched to Essential",
@@ -400,6 +403,7 @@ export function CardDesigner({ username, initial, isAdmin }: Props) {
     try {
       const data = await fileToLogoData(file);
       update("logoData", data);
+      setSide("front");
     } catch (error) {
       toast({
         title: "Could not use that logo",
@@ -411,55 +415,86 @@ export function CardDesigner({ username, initial, isAdmin }: Props) {
     }
   };
 
-  const toCardPoint = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    const r = e.currentTarget.getBoundingClientRect();
+  // Keeps the logo inside the printable area after it moves or changes size
+  const settleLogo = (next: CardDesign): CardDesign => {
+    const rect = userLogoRect(next, userLogo);
+    if (!rect) return next;
     return {
-      x: ((e.clientX - r.left) / r.width) * CARD_WIDTH,
-      y: ((e.clientY - r.top) / r.height) * CARD_HEIGHT,
+      ...next,
+      logoX: (rect.x + rect.w / 2) / CARD_WIDTH,
+      logoY: (rect.y + rect.h / 2) / CARD_HEIGHT,
     };
   };
 
-  const onPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (!premium || !userLogo) return;
-    if (e.pointerType !== "mouse" && !moveMode) return;
-
-    const rect = userLogoRect(design, userLogo);
-    if (!rect) return;
-
-    const p = toCardPoint(e);
-    const pad = 16;
-    if (
-      p.x < rect.x - pad ||
-      p.x > rect.x + rect.w + pad ||
-      p.y < rect.y - pad ||
-      p.y > rect.y + rect.h + pad
-    ) {
-      return;
-    }
-
-    dragRef.current = { dx: p.x - (rect.x + rect.w / 2), dy: p.y - (rect.y + rect.h / 2) };
-    e.currentTarget.setPointerCapture(e.pointerId);
-  };
-
-  const onPointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    const drag = dragRef.current;
-    if (!drag) return;
-    const p = toCardPoint(e);
-    setDesign((prev) => ({
-      ...prev,
-      logoX: clamp01((p.x - drag.dx) / CARD_WIDTH),
-      logoY: clamp01((p.y - drag.dy) / CARD_HEIGHT),
-    }));
+  const resizeLogo = (delta: number) => {
+    setDesign((prev) => {
+      const logoScale = Math.min(0.5, Math.max(0.05, Number((prev.logoScale + delta).toFixed(3))));
+      return settleLogo({ ...prev, logoScale });
+    });
     setDirty(true);
   };
 
-  const onPointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
+  const nudgeLogo = (dx: number, dy: number) => {
+    setDesign((prev) =>
+      settleLogo({ ...prev, logoX: clamp01(prev.logoX + dx), logoY: clamp01(prev.logoY + dy) })
+    );
+    setDirty(true);
+  };
+
+  const pointToCard = (clientX: number, clientY: number) => {
+    const el = wrapRef.current;
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    if (!r.width || !r.height) return null;
+    return {
+      x: ((clientX - r.left) / r.width) * CARD_WIDTH,
+      y: ((clientY - r.top) / r.height) * CARD_HEIGHT,
+    };
+  };
+
+  const onLogoDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    const rect = userLogoRect(design, userLogo);
+    const p = pointToCard(e.clientX, e.clientY);
+    if (!rect || !p) return;
+
+    dragRef.current = { dx: p.x - (rect.x + rect.w / 2), dy: p.y - (rect.y + rect.h / 2) };
+    e.currentTarget.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  };
+
+  const onLogoMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag) return;
+    const p = pointToCard(e.clientX, e.clientY);
+    if (!p) return;
+
+    setDesign((prev) =>
+      settleLogo({
+        ...prev,
+        logoX: clamp01((p.x - drag.dx) / CARD_WIDTH),
+        logoY: clamp01((p.y - drag.dy) / CARD_HEIGHT),
+      })
+    );
+    setDirty(true);
+  };
+
+  const onLogoUp = (e: React.PointerEvent<HTMLDivElement>) => {
     dragRef.current = null;
     try {
       e.currentTarget.releasePointerCapture(e.pointerId);
     } catch {
       // Nothing to release
     }
+  };
+
+  const onLogoKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const step = 0.01;
+    if (e.key === "ArrowLeft") nudgeLogo(-step, 0);
+    else if (e.key === "ArrowRight") nudgeLogo(step, 0);
+    else if (e.key === "ArrowUp") nudgeLogo(0, -step);
+    else if (e.key === "ArrowDown") nudgeLogo(0, step);
+    else return;
+    e.preventDefault();
   };
 
   const handleSave = async () => {
@@ -493,6 +528,17 @@ export function CardDesigner({ username, initial, isAdmin }: Props) {
 
   const layouts: readonly CardLayout[] = premium ? LAYOUTS : ESSENTIAL_LAYOUTS;
   const fonts: readonly CardFontKey[] = premium ? FONT_KEYS : ESSENTIAL_FONTS;
+
+  // Where the invisible drag area sits on top of the card preview
+  const logoRect = premium && userLogo ? userLogoRect(design, userLogo) : null;
+  const logoBox = logoRect
+    ? {
+        cx: ((logoRect.x + logoRect.w / 2) / CARD_WIDTH) * 100,
+        cy: ((logoRect.y + logoRect.h / 2) / CARD_HEIGHT) * 100,
+        w: (logoRect.w / CARD_WIDTH) * 100,
+        h: (logoRect.h / CARD_HEIGHT) * 100,
+      }
+    : null;
 
   return (
     <div className="space-y-8">
@@ -532,7 +578,9 @@ export function CardDesigner({ username, initial, isAdmin }: Props) {
                   <span className="ml-2 text-sm font-normal text-muted-foreground">per card</span>
                 </span>
                 <span className="mt-3 block space-y-1 text-sm text-muted-foreground">
-                  {tier === "premium" && <span className="block font-medium text-foreground">Everything in Essential, plus:</span>}
+                  {tier === "premium" && (
+                    <span className="block font-medium text-foreground">Everything in Essential, plus:</span>
+                  )}
                   {TIER_SUMMARY[tier].map((line) => (
                     <span key={line} className="block">
                       {line}
@@ -545,9 +593,95 @@ export function CardDesigner({ username, initial, isAdmin }: Props) {
         </div>
       </section>
 
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-start">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-start lg:gap-8">
+        {/* Live preview. On a phone it stays at the top while you scroll the choices below. */}
+        <div className="sticky top-[4.25rem] z-30 -mx-4 bg-background/95 px-4 pb-2 pt-2 backdrop-blur sm:-mx-6 sm:px-6 lg:top-24 lg:col-start-2 lg:row-start-1 lg:mx-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
+          <div className="mb-2 flex gap-2 lg:hidden" role="group" aria-label="Which side of the card to show">
+            <Choice selected={side === "front"} onClick={() => setSide("front")}>
+              Front
+            </Choice>
+            <Choice selected={side === "back"} onClick={() => setSide("back")}>
+              Back
+            </Choice>
+          </div>
+
+          <div className={cn(side === "front" ? "block" : "hidden", "lg:block")}>
+            <p className="mb-2 hidden text-sm font-semibold text-navy lg:block">Front</p>
+            <div ref={wrapRef} className="relative">
+              <canvas
+                ref={frontRef}
+                role="img"
+                aria-label="Preview of the front of your card"
+                className="h-auto w-full rounded-2xl shadow-lg ring-1 ring-black/10"
+                style={{ aspectRatio: "1012 / 638" }}
+              />
+
+              {logoBox && (
+                <>
+                  {/* Touch and drag here to move the logo. Touching anywhere else still scrolls the page. */}
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    aria-label="Your logo. Drag it to move it, or use the arrow keys."
+                    onPointerDown={onLogoDown}
+                    onPointerMove={onLogoMove}
+                    onPointerUp={onLogoUp}
+                    onPointerCancel={onLogoUp}
+                    onKeyDown={onLogoKey}
+                    className="absolute cursor-grab rounded-md ring-2 ring-primary/70 active:cursor-grabbing"
+                    style={{
+                      left: `${logoBox.cx}%`,
+                      top: `${logoBox.cy}%`,
+                      width: `${logoBox.w}%`,
+                      height: `${logoBox.h}%`,
+                      minWidth: 44,
+                      minHeight: 44,
+                      transform: "translate(-50%, -50%)",
+                      touchAction: "none",
+                    }}
+                  />
+                  <div className="absolute bottom-2 left-2 flex gap-1.5">
+                    <button
+                      type="button"
+                      aria-label="Make the logo smaller"
+                      onClick={() => resizeLogo(-0.02)}
+                      className="flex size-9 items-center justify-center rounded-full bg-black/65 text-white shadow-md active:scale-95"
+                    >
+                      <Minus className="size-4" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Make the logo bigger"
+                      onClick={() => resizeLogo(0.02)}
+                      className="flex size-9 items-center justify-center rounded-full bg-black/65 text-white shadow-md active:scale-95"
+                    >
+                      <Plus className="size-4" aria-hidden="true" />
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+            {logoBox && (
+              <p className="mt-2 text-xs text-muted-foreground">
+                Drag your logo on the card to place it. Use the minus and plus buttons to resize it.
+              </p>
+            )}
+          </div>
+
+          <div className={cn(side === "back" ? "block" : "hidden", "lg:mt-5 lg:block")}>
+            <p className="mb-2 hidden text-sm font-semibold text-navy lg:block">Back</p>
+            <canvas
+              ref={backRef}
+              role="img"
+              aria-label="Preview of the back of your card"
+              className="h-auto w-full rounded-2xl shadow-lg ring-1 ring-black/10"
+              style={{ aspectRatio: "1012 / 638" }}
+            />
+          </div>
+        </div>
+
         {/* Controls */}
-        <div className="space-y-7 rounded-3xl border border-border bg-card p-5 shadow-md sm:p-7">
+        <div className="space-y-7 rounded-3xl border border-border bg-card p-5 shadow-md sm:p-7 lg:col-start-1 lg:row-start-1">
           <section aria-labelledby="look-heading" className="space-y-5">
             <h2 id="look-heading" className="font-heading text-lg font-semibold">
               Look
@@ -673,81 +807,22 @@ export function CardDesigner({ username, initial, isAdmin }: Props) {
                   {design.logoData ? "Change logo" : "Upload logo"}
                 </Button>
                 {design.logoData && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => {
-                      update("logoData", null);
-                      setMoveMode(false);
-                    }}
-                  >
+                  <Button type="button" variant="outline" onClick={() => update("logoData", null)}>
                     <Trash2 aria-hidden="true" />
                     Remove
                   </Button>
                 )}
               </div>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs leading-relaxed text-muted-foreground">
                 PNG, JPEG or WebP, up to 5 MB. A logo with a transparent background looks best. Only
                 upload a logo you have the right to use.
               </p>
-
               {design.logoData && (
-                <div className="space-y-4">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="logo-size">Size</Label>
-                    <input
-                      id="logo-size"
-                      type="range"
-                      min={0.05}
-                      max={0.5}
-                      step={0.01}
-                      value={design.logoScale}
-                      onChange={(e) => update("logoScale", Number(e.target.value))}
-                      className="w-full accent-primary"
-                    />
-                  </div>
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div className="space-y-1.5">
-                      <Label htmlFor="logo-x">Left to right</Label>
-                      <input
-                        id="logo-x"
-                        type="range"
-                        min={0}
-                        max={1}
-                        step={0.005}
-                        value={design.logoX}
-                        onChange={(e) => update("logoX", Number(e.target.value))}
-                        className="w-full accent-primary"
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label htmlFor="logo-y">Up and down</Label>
-                      <input
-                        id="logo-y"
-                        type="range"
-                        min={0}
-                        max={1}
-                        step={0.005}
-                        value={design.logoY}
-                        onChange={(e) => update("logoY", Number(e.target.value))}
-                        className="w-full accent-primary"
-                      />
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-3">
-                    <Choice selected={moveMode} onClick={() => setMoveMode((v) => !v)}>
-                      {moveMode ? "Dragging is on" : "Drag the logo on the card"}
-                    </Choice>
-                    <p className="text-xs text-muted-foreground">
-                      On a phone, turn dragging on, then move the logo with your finger. Turn it off
-                      to scroll again.
-                    </p>
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    The logo is kept inside the printable area. Check that it does not cover your name
-                    or the QR code.
-                  </p>
-                </div>
+                <p className="rounded-xl bg-primary/10 p-3 text-xs leading-relaxed text-foreground">
+                  Drag the logo directly on the card preview at the top of the page. Use the minus and
+                  plus buttons on the card to resize it. Check that it does not cover your name or the
+                  QR code.
+                </p>
               )}
             </section>
           )}
@@ -854,46 +929,13 @@ export function CardDesigner({ username, initial, isAdmin }: Props) {
             )}
           </section>
         </div>
-
-        {/* Live preview */}
-        <div className="space-y-5 lg:sticky lg:top-24">
-          <div>
-            <p className="mb-2 text-sm font-semibold text-navy">Front</p>
-            <canvas
-              ref={frontRef}
-              role="img"
-              aria-label="Preview of the front of your card"
-              onPointerDown={onPointerDown}
-              onPointerMove={onPointerMove}
-              onPointerUp={onPointerUp}
-              onPointerCancel={onPointerUp}
-              className={cn(
-                "h-auto w-full rounded-2xl shadow-lg ring-1 ring-black/10",
-                premium && userLogo && "cursor-grab active:cursor-grabbing"
-              )}
-              style={{
-                aspectRatio: "1012 / 638",
-                touchAction: premium && userLogo && moveMode ? "none" : "auto",
-              }}
-            />
-          </div>
-          <div>
-            <p className="mb-2 text-sm font-semibold text-navy">Back</p>
-            <canvas
-              ref={backRef}
-              role="img"
-              aria-label="Preview of the back of your card"
-              className="h-auto w-full rounded-2xl shadow-lg ring-1 ring-black/10"
-              style={{ aspectRatio: "1012 / 638" }}
-            />
-          </div>
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            The thin plain edge is on purpose. Our printer cannot print right to the edge of a card, so
-            every design has a clean border built in. Colours on the printed card can look slightly
-            different from your screen.
-          </p>
-        </div>
       </div>
+
+      <p className="text-xs leading-relaxed text-muted-foreground">
+        The thin plain edge is on purpose. Our printer cannot print right to the edge of a card, so
+        every design has a clean border built in. Colours on the printed card can look slightly
+        different from your screen.
+      </p>
 
       {/* The QR code is drawn here, out of sight, and copied onto the card */}
       <div className="hidden" aria-hidden="true">
