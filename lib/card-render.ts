@@ -9,11 +9,20 @@ import {
 
 export type FontSpec = { family: string; nameWeight: number; bodyWeight: number };
 
+// The customer's own logo is decoded in memory, so it is either a picture or a canvas
+export type LogoSource = HTMLImageElement | HTMLCanvasElement;
+
+function sourceSize(src: LogoSource): { w: number; h: number } {
+  return src instanceof HTMLImageElement
+    ? { w: src.naturalWidth, h: src.naturalHeight }
+    : { w: src.width, h: src.height };
+}
+
 export type CardAssets = {
   // The VibeLink logo, used on the back
   logo: HTMLImageElement | null;
   // The customer's own logo (Premium), used on the front
-  userLogo: HTMLImageElement | null;
+  userLogo: LogoSource | null;
   // A canvas holding the finished QR code
   qr: HTMLCanvasElement | null;
 };
@@ -225,14 +234,15 @@ function roundedRect(
 
 function drawContain(
   ctx: CanvasRenderingContext2D,
-  img: HTMLImageElement,
+  img: LogoSource,
   x: number,
   y: number,
   w: number,
   h: number
 ) {
-  const iw = img.naturalWidth || w;
-  const ih = img.naturalHeight || h;
+  const size = sourceSize(img);
+  const iw = size.w || w;
+  const ih = size.h || h;
   const scale = Math.min(w / iw, h / ih);
   const dw = iw * scale;
   const dh = ih * scale;
@@ -246,12 +256,13 @@ function clamp(value: number, min: number, max: number): number {
 // Where the customer's logo sits on the card, always kept inside the printable area
 export function userLogoRect(
   design: CardDesign,
-  img: HTMLImageElement | null
+  img: LogoSource | null
 ): { x: number; y: number; w: number; h: number } | null {
   if (!design.logoData || !img) return null;
 
   const w = clamp(design.logoScale, 0.05, 0.5) * W;
-  const ratio = (img.naturalHeight || 1) / (img.naturalWidth || 1);
+  const size = sourceSize(img);
+  const ratio = (size.h || 1) / (size.w || 1);
   const h = w * ratio;
   const x = clamp(design.logoX * W - w / 2, MARGIN + 8, W - MARGIN - 8 - w);
   const y = clamp(design.logoY * H - h / 2, MARGIN + 8, H - MARGIN - 8 - h);
