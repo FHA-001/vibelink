@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Check, Download, ImagePlus, Loader2, Minus, Plus, Save, Trash2 } from "lucide-react";
 import { QRCodeCanvas } from "qrcode.react";
 import { Button } from "@/components/ui/button";
@@ -34,6 +35,7 @@ import {
   type CardLayout,
   type CardTier,
 } from "@/lib/card-design";
+import { clearCardDraft, saveCardDraft } from "@/lib/card-draft";
 import { renderCard, userLogoRect, type LogoSource } from "@/lib/card-render";
 import { CARD_FONTS, ensureCardFont } from "./card-fonts";
 import { decodeImage, loadBrandLogo, logoToCanvas } from "./cards-assets";
@@ -43,6 +45,10 @@ type Props = {
   initial: CardDesign;
   // Only the admin can download the print files for now
   isAdmin: boolean;
+  // Visitors who are not signed in can design, and sign in only when they save
+  loggedIn: boolean;
+  // True when a design made before signing in was brought back
+  restoredDraft?: boolean;
 };
 
 const TIER_SUMMARY: Record<CardTier, string[]> = {
@@ -201,10 +207,11 @@ function downloadCanvas(canvas: HTMLCanvasElement | null, filename: string) {
 
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
 
-export function CardDesigner({ username, initial, isAdmin }: Props) {
+export function CardDesigner({ username, initial, isAdmin, loggedIn, restoredDraft = false }: Props) {
+  const router = useRouter();
   const [design, setDesign] = useState<CardDesign>(initial);
   const [saving, setSaving] = useState(false);
-  const [dirty, setDirty] = useState(false);
+  const [dirty, setDirty] = useState(restoredDraft);
   const [userLogo, setUserLogo] = useState<LogoSource | null>(null);
   const [uploading, setUploading] = useState(false);
   // On a phone only one side of the card shows at a time, so the preview stays small
@@ -224,6 +231,24 @@ export function CardDesigner({ username, initial, isAdmin }: Props) {
     setDesign((prev) => ({ ...prev, [key]: value }));
     setDirty(true);
   };
+
+  // Tell the person when a design they made before signing in has come back
+  useEffect(() => {
+    if (restoredDraft) {
+      toast({
+        title: "Your design is back",
+        description: "We kept the design you made before signing in. Press Save to keep it.",
+      });
+    }
+  }, [restoredDraft]);
+
+  // Keep the design of a visitor who is not signed in, so it is still here after they sign in.
+  // Only after they change something, so a plain visit never replaces a saved design.
+  useEffect(() => {
+    if (loggedIn || !dirty) return;
+    const timer = setTimeout(() => saveCardDraft(design), 400);
+    return () => clearTimeout(timer);
+  }, [design, dirty, loggedIn]);
 
   // Load the picture for the customer's own logo
   useEffect(() => {
@@ -412,6 +437,14 @@ export function CardDesigner({ username, initial, isAdmin }: Props) {
   };
 
   const handleSave = async () => {
+    // Not signed in: keep the design in this browser and send the visitor to sign in.
+    // They come back to this page and the design is still here.
+    if (!loggedIn) {
+      saveCardDraft(design);
+      router.push(`/signin?redirect=${encodeURIComponent("/cards/design")}`);
+      return;
+    }
+
     if (!design.displayName.trim()) {
       toast({
         title: "Add the name for your card",
@@ -426,6 +459,7 @@ export function CardDesigner({ username, initial, isAdmin }: Props) {
     setSaving(false);
 
     if (result.success) {
+      clearCardDraft();
       setDirty(false);
       toast({
         title: "Design saved",
@@ -811,6 +845,13 @@ export function CardDesigner({ username, initial, isAdmin }: Props) {
               Delivery is charged separately. Orders are not open yet, and saving your design does not
               charge you anything.
             </p>
+
+            {!loggedIn && (
+              <p className="rounded-xl bg-primary/10 p-3 text-xs leading-relaxed text-foreground">
+                The QR code here is a sample. When you press Save, you will sign in or create a free
+                account, and your design will be waiting for you when you come back.
+              </p>
+            )}
 
             <Button type="button" size="lg" className="w-full" onClick={handleSave} disabled={saving}>
               {saving ? (
