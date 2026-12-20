@@ -115,7 +115,7 @@ const FAQ = [
   },
   {
     q: "When can I order?",
-    a: "Orders are not open yet. You can design and save your card now, and reserve a place below. We will email you when the first batch is ready.",
+    a: "Orders are not open yet. You can design and save your card now, and reserve a place above. We will email you when the first batch is ready.",
   },
 ];
 
@@ -210,7 +210,11 @@ export default function CardsPage() {
                       ))}
                     </ul>
                     <Link
-                      href={tier.name === "Team" ? "#reserve" : "/cards/design"}
+                      href={
+                        tier.name === "Team"
+                          ? "#reserve"
+                          : `/cards/design?tier=${tier.name.toLowerCase()}`
+                      }
                       className={buttonVariants({
                         variant: tier.highlight ? "default" : "outline",
                         size: "lg",

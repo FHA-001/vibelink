@@ -4,12 +4,13 @@ import { Clock, Wifi, Tag } from "lucide-react";
 import Link from "next/link";
 import { Reveal } from "./motion";
 import { WaitlistButton } from "./waitlist-button";
+import { buttonVariants } from "@/components/ui/button";
 
-function ComingSoon() {
+function Badge({ label }: { label: string }) {
   return (
     <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/12 px-3 py-1.5 text-xs font-semibold text-gold">
       <Clock className="size-3.5" aria-hidden="true" />
-      Coming soon
+      {label}
     </span>
   );
 }
@@ -55,22 +56,27 @@ export function PhysicalProducts() {
                   <span className="flex size-12 items-center justify-center rounded-2xl bg-primary/15 text-gold">
                     <Wifi className="size-6" aria-hidden="true" />
                   </span>
-                  <ComingSoon />
+                  <Badge label="Orders open soon" />
                 </div>
                 <h3 className="mt-6 font-heading text-2xl font-semibold sm:text-3xl">
                   VibeLink NFC Card
                 </h3>
                 <p className="mt-4 leading-relaxed text-muted-foreground">
                   Tap to share your profile with any NFC-enabled phone. A printed QR code on the
-                  same card covers everyone else.
+                  same card covers everyone else. Design yours now and reserve your place.
                 </p>
                 <ul className="mt-6 flex flex-wrap gap-2" aria-label="NFC card details">
                   <Chip>NFC tap to share</Chip>
                   <Chip>Printed QR code</Chip>
-                  <Chip>Premium finish</Chip>
+                  <Chip>Design it yourself</Chip>
                 </ul>
-                <div className="mt-8">
-                  <WaitlistButton product="nfc_card" />
+                <div className="mt-8 flex flex-wrap items-center gap-3">
+                  <Link href="/cards/design" className={buttonVariants({ size: "lg" })}>
+                    Design your card
+                  </Link>
+                  <Link href="/cards" className={buttonVariants({ variant: "outline", size: "lg" })}>
+                    See prices and options
+                  </Link>
                 </div>
               </div>
             </article>
@@ -104,7 +110,7 @@ export function PhysicalProducts() {
                     >
                       {label}
                     </li>
-                                    ))}
+                  ))}
                 </ul>
                 <div className="mt-8">
                   <WaitlistButton product="vibetags" onDark />
