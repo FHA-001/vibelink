@@ -27,7 +27,7 @@ export default function PrivacyPolicyPage() {
               transition={{ duration: 0.6, delay: 0.2 }}
               className="text-lg text-muted-foreground mb-4"
             >
-              Last updated: 22 November 2026
+              Last updated: 20 December 2026
             </motion.p>
             <motion.p
               initial={{ opacity: 0, y: 20 }}
@@ -69,23 +69,30 @@ export default function PrivacyPolicyPage() {
                   <li><strong>Contact Details and Requests:</strong> The email address, phone number and WhatsApp number you choose to add, and requests from other users to see them. Private details are shared only after you approve a request.</li>
                   <li><strong>Follow-up Reminders:</strong> Where you met a connection and any reminder date you set. These are visible only to you.</li>
                   <li><strong>Profile Activity Counts:</strong> Daily totals of how many times your profile was viewed or your QR code was scanned. We do not store who viewed it.</li>
+                  <li><strong>Card Designs:</strong> If you design a VibeLink card, we store your saved design: the card type, layout, font, colours, the name, title and company you put on the card, and any logo you upload. A logo is stored as a picture inside your design and is not shown on your public profile.</li>
                 </ul>
                 <p>
                   If you add an email address, phone number or WhatsApp number, we store it separately from your
                   public profile. By default we show your email and phone number only to people whose request you
                   approve, and you can stop sharing at any time. Your WhatsApp number is shown to people you are
-                  connected with. If you choose to make your phone number or WhatsApp number public, anyone who
+                  connected with. If you choose to make your email address, phone number or WhatsApp number public, anyone who
                   visits your profile can see it, so please do this only if you are comfortable with that. You can
                   switch it back to private at any time.
                 </p>
                 <p>
                   A small number of VibeLink administrators can see account email addresses and basic account
                   details, such as sign-up date, profile completion and who is connected to whom, so they can
-                  run and support the service. Passwords, private connection notes and personal tags are never
+                  run and support the service. They can also see saved card designs, including uploaded logos, so
+                  we can prepare and print cards. Passwords, private connection notes and personal tags are never
                   visible to them.
                 </p>
                 <p>
                   If you turn on messages from visitors, people without an account can send you their name, their contact details and a message through your profile. We store these only so you can read them. They are visible only to you, and we delete them automatically after 90 days. You can delete any message yourself at any time.
+                </p>
+                <p>
+                  You can try the card designer without an account. Until you sign in and press Save, your
+                  unsaved design is kept only in your own browser, on your own device, and is not sent to us.
+                  Once you save it, it is stored with your account as described above.
                 </p>
               </div>
             </motion.div>
@@ -126,7 +133,8 @@ export default function PrivacyPolicyPage() {
                   <li>Individual profile fields have privacy controls that you can adjust in Edit Profile</li>
                   <li>By default, your profile photo, job title, company/school, bio, and interests are public. Your full name, website, and social links default to private.</li>
                   <li>Connected users may see more profile information than non-connected users</li>
-                  <li>Your email address is never displayed publicly on your profile</li>
+                  <li>Your email address is never displayed publicly on your profile unless you choose to make it public</li>
+                  <li>A printed VibeLink card carries a QR code that opens your public profile, so whatever you have made public is visible to anyone who scans or taps your card</li>
                 </ul>
               </div>
             </motion.div>
@@ -152,6 +160,7 @@ export default function PrivacyPolicyPage() {
                   <li>Store and apply your personal tags to organize connections</li>
                   <li>Enforce blocking preferences and remove connections/notifications when users block each other</li>
                   <li>Process reports to maintain platform safety and prevent abuse</li>
+                  <li>Save your card designs and, when card orders open, prepare and print your card. To print it, we share the finished card artwork (your name, title, company, logo and QR code) with the print shop that makes it.</li>
                   <li>Operate and improve our services</li>
                 </ul>
               </div>
@@ -198,11 +207,12 @@ export default function PrivacyPolicyPage() {
                   <li>Reports submitted by you or about you are deleted</li>
                   <li>Private connection notes and personal tags are deleted</li>
                   <li>Your contact details, contact requests, visitor messages, follow-up reminders and profile activity counts are deleted</li>
+                  <li>Your saved card design, including any uploaded logo, is deleted</li>
                   <li>Waitlist entries linked to your account are deleted</li>
                   <li>This action is intended to be permanent</li>
                 </ul>
                 <p>
-                  Some technical and security records, as well as infrastructure logs, may be retained for limited operational or security periods. Third-party service providers may retain operational records under their own policies. Our retention practices may be updated as VibeLink matures.
+                  Some technical and security records, as well as infrastructure logs, may be retained for limited operational or security periods. Third-party service providers may retain operational records under their own policies. A card that has already been printed cannot be recalled. Our retention practices may be updated as VibeLink matures.
                 </p>
               </div>
             </motion.div>
