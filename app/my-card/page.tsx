@@ -8,6 +8,7 @@ import { ProfileCompleteness } from "@/components/profile/profile-completeness";
 import { ProfileActivity } from "@/components/profile/profile-activity";
 import { VisitorInboxCard } from "@/components/profile/visitor-inbox-card";
 import { QRCode } from "@/components/profile/qr-code";
+import { MyCardSection } from "@/components/cards/my-card-section";
 import { BottomNav } from "@/components/bottom-nav";
 import { AppHeader } from "@/components/app-header";
 import { Button } from "@/components/ui/button";
@@ -26,7 +27,8 @@ export default function MyCardPage() {
   const [showQR, setShowQR] = useState(false);
   const [downloadError, setDownloadError] = useState("");
   const [stats, setStats] = useState<ViewStats | null>(null);
-  const [numbers, setNumbers] = useState<{ phone?: string | null; whatsapp?: string | null; email?: string | null }>({});  const qrRef = useRef<HTMLCanvasElement>(null);
+  const [numbers, setNumbers] = useState<{ phone?: string | null; whatsapp?: string | null; email?: string | null }>({});
+  const qrRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     checkAuth();
@@ -49,7 +51,7 @@ export default function MyCardPage() {
       setUser(currentUser);
       setProfile(userProfile);
       getMyViewStats().then(setStats);
-            getMyContactDetails().then((raw) => {
+      getMyContactDetails().then((raw) => {
         const details = raw as { phone?: string | null; whatsapp?: string | null; email?: string | null } | null;
         const visibility = userProfile.profile_visibility;
         setNumbers({
@@ -185,7 +187,7 @@ export default function MyCardPage() {
 
       <main id="main-content" className="flex-1 px-4 py-8 sm:px-6">
         <div className="mx-auto max-w-lg">
-                    <PageIn>
+          <PageIn>
             <h1 className="sr-only">My Card</h1>
 
             {/* Profile Card first */}
@@ -213,6 +215,9 @@ export default function MyCardPage() {
                 Show QR
               </Button>
             </div>
+
+            {/* My NFC card: design or edit the physical card */}
+            <MyCardSection />
 
             {/* Quick navigation */}
             <nav aria-label="Shortcuts" className="mb-6 mt-6 grid grid-cols-3 gap-3">
