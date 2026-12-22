@@ -5,6 +5,8 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const PRINT_STATUSES = ["new", "ready", "printed"];
+const NOTE_MAX = 500;
 
 // Without ?id= this returns the list (small rows, no logo pictures).
 // With ?id=<member id> it returns the full design of one member, including the logo.
@@ -42,6 +44,12 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: "This member has no profile" }, { status: 422 });
     }
 
+    const { data: adminRow } = await supabase
+      .from("card_design_admin")
+      .select("print_status, admin_note")
+      .eq("user_id", id)
+      .maybeSingle();
+
     const { data: userData } = await supabase.auth.admin.getUserById(id);
 
     return NextResponse.json(
@@ -64,6 +72,8 @@ export async function GET(request: Request) {
         username: profile.username as string,
         fullName: (profile.full_name as string | null) ?? null,
         email: userData?.user?.email ?? null,
+        printStatus: (adminRow?.print_status as string | undefined) ?? "new",
+        adminNote: (adminRow?.admin_note as string | undefined) ?? "",
       },
       { headers: { "Cache-Control": "no-store" } }
     );
@@ -89,6 +99,19 @@ export async function GET(request: Request) {
     .limit(1000);
   const logoIds = new Set((withLogo ?? []).map((r) => r.user_id as string));
 
+  // Print status and admin notes (admin only)
+  const { data: adminRows } = await supabase
+    .from("card_design_admin")
+    .select("user_id, print_status, admin_note")
+    .limit(1000);
+  const adminMap = new Map<string, { status: string; note: string }>();
+  (adminRows ?? []).forEach((a) =>
+    adminMap.set(a.user_id as string, {
+      status: a.print_status as string,
+      note: (a.admin_note as string | null) ?? "",
+    })
+  );
+
   const rows = designs ?? [];
   const userIds = Array.from(new Set(rows.map((r) => r.user_id as string)));
 
@@ -105,6 +128,7 @@ export async function GET(request: Request) {
 
   const result = rows.map((r) => {
     const profile = profileMap.get(r.user_id as string);
+    const admin = adminMap.get(r.user_id as string);
     return {
       userId: r.user_id as string,
       username: profile?.username ?? null,
@@ -119,8 +143,77 @@ export async function GET(request: Request) {
       company: (r.company as string | null) ?? "",
       hasLogo: logoIds.has(r.user_id as string),
       updatedAt: r.updated_at as string,
+      printStatus: admin?.status ?? "new",
+      adminNote: admin?.note ?? "",
     };
   });
 
   return NextResponse.json({ rows: result }, { headers: { "Cache-Control": "no-store" } });
+}
+
+// Saves the print status and/or the admin note for one design
+export async function PATCH(request: Request) {
+  const supabase = await requireAdmin(request);
+  if (!supabase) return adminNotFound();
+
+  let body: { id?: unknown; status?: unknown; note?: unknown };
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+  }
+
+  const id = typeof body.id === "string" ? body.id : "";
+  if (!UUID_RE.test(id)) {
+    return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+  }
+
+  const update: Record<string, unknown> = {
+    user_id: id,
+    updated_at: new Date().toISOString(),
+  };
+  let hasChange = false;
+
+  if (body.status !== undefined) {
+    if (typeof body.status !== "string" || !PRINT_STATUSES.includes(body.status)) {
+      return NextResponse.json({ error: "Invalid status" }, { status: 400 });
+    }
+    update.print_status = body.status;
+    hasChange = true;
+  }
+
+  if (body.note !== undefined) {
+    if (typeof body.note !== "string") {
+      return NextResponse.json({ error: "Invalid note" }, { status: 400 });
+    }
+    const note = body.note.trim();
+    if (note.length > NOTE_MAX) {
+      return NextResponse.json({ error: "Note too long" }, { status: 400 });
+    }
+    update.admin_note = note;
+    hasChange = true;
+  }
+
+  if (!hasChange) {
+    return NextResponse.json({ error: "Nothing to save" }, { status: 400 });
+  }
+
+  const { data: exists } = await supabase
+    .from("card_designs")
+    .select("user_id")
+    .eq("user_id", id)
+    .maybeSingle();
+  if (!exists) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
+
+  const { error } = await supabase
+    .from("card_design_admin")
+    .upsert(update, { onConflict: "user_id" });
+  if (error) {
+    console.error("Admin card status save failed:", error.code);
+    return NextResponse.json({ error: "Could not save" }, { status: 500 });
+  }
+
+  return NextResponse.json({ ok: true });
 }

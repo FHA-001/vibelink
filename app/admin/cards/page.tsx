@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Download, Eye, Loader2, RefreshCw } from "lucide-react";
+import { CheckCircle2, Download, Eye, Loader2, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -17,7 +17,9 @@ import { toast } from "@/components/ui/use-toast";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { renderDesign } from "@/components/cards/cards-assets";
 import { LAYOUT_LABELS, type CardDesign, type CardLayout } from "@/lib/card-design";
-import { fetchAdminJson } from "@/lib/auth";
+import { fetchAdminJson, sendAdminJson } from "@/lib/auth";
+
+type PrintStatus = "new" | "ready" | "printed";
 
 type CardRow = {
   userId: string;
@@ -33,6 +35,8 @@ type CardRow = {
   company: string;
   hasLogo: boolean;
   updatedAt: string;
+  printStatus: PrintStatus;
+  adminNote: string;
 };
 
 type ListResponse = { rows: CardRow[] };
@@ -42,17 +46,34 @@ type DetailResponse = {
   username: string;
   fullName: string | null;
   email: string | null;
+  printStatus: PrintStatus;
+  adminNote: string;
 };
 
 type TierFilter = "all" | "essential" | "premium";
+type StatusFilter = "all" | PrintStatus;
 
 const PAGE_SIZE = 20;
+const NOTE_MAX = 500;
+
+const STATUS_LABELS: Record<PrintStatus, string> = {
+  new: "New",
+  ready: "Ready to print",
+  printed: "Printed",
+};
 
 const selectClass =
   "h-10 rounded-xl border border-input bg-card px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
 
+const rowSelectClass =
+  "h-9 rounded-lg border border-input bg-card px-2 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
+
 function layoutLabel(layout: string): string {
   return LAYOUT_LABELS[layout as CardLayout] ?? layout;
+}
+
+function asStatus(value: string): PrintStatus {
+  return value === "ready" || value === "printed" ? value : "new";
 }
 
 function downloadCanvas(canvas: HTMLCanvasElement, filename: string) {
@@ -97,6 +118,7 @@ export default function AdminCardsPage() {
   const [state, setState] = useState<"loading" | "denied" | "error" | "ready">("loading");
   const [rows, setRows] = useState<CardRow[]>([]);
   const [tierFilter, setTierFilter] = useState<TierFilter>("all");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -109,12 +131,20 @@ export default function AdminCardsPage() {
     front: HTMLCanvasElement;
     back: HTMLCanvasElement;
   } | null>(null);
+  const [noteDraft, setNoteDraft] = useState("");
+  const [savingNote, setSavingNote] = useState(false);
 
   const load = useCallback(async () => {
     setState("loading");
     const result = await fetchAdminJson<ListResponse>("/api/admin/cards");
     if (result.ok && result.data) {
-      setRows(result.data.rows);
+      setRows(
+        result.data.rows.map((r) => ({
+          ...r,
+          printStatus: asStatus(r.printStatus),
+          adminNote: r.adminNote ?? "",
+        }))
+      );
       setState("ready");
     } else if (result.status === 404 || result.status === 401) {
       setState("denied");
@@ -136,10 +166,21 @@ export default function AdminCardsPage() {
     [rows]
   );
 
+  const statusCounts = useMemo(
+    () => ({
+      all: rows.length,
+      new: rows.filter((r) => r.printStatus === "new").length,
+      ready: rows.filter((r) => r.printStatus === "ready").length,
+      printed: rows.filter((r) => r.printStatus === "printed").length,
+    }),
+    [rows]
+  );
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return rows.filter((r) => {
       if (tierFilter !== "all" && r.tier !== tierFilter) return false;
+      if (statusFilter !== "all" && r.printStatus !== statusFilter) return false;
       if (q) {
         const haystack =
           `${r.displayName} ${r.fullName ?? ""} ${r.username ?? ""} ${r.company}`.toLowerCase();
@@ -147,7 +188,7 @@ export default function AdminCardsPage() {
       }
       return true;
     });
-  }, [rows, tierFilter, search]);
+  }, [rows, tierFilter, statusFilter, search]);
 
   // Anyone who is not the admin sees the normal "page not found" page
   if (state === "denied") notFound();
@@ -198,9 +239,15 @@ export default function AdminCardsPage() {
     setPreviewState("loading");
     setDetail(null);
     setRendered(null);
+    setNoteDraft("");
     try {
       const built = await buildCard(userId);
-      setDetail(built.detail);
+      setDetail({
+        ...built.detail,
+        printStatus: asStatus(built.detail.printStatus),
+        adminNote: built.detail.adminNote ?? "",
+      });
+      setNoteDraft(built.detail.adminNote ?? "");
       setRendered({ front: built.front, back: built.back });
       setPreviewState("idle");
     } catch {
@@ -213,6 +260,7 @@ export default function AdminCardsPage() {
     setPreviewState("idle");
     setDetail(null);
     setRendered(null);
+    setNoteDraft("");
   };
 
   const quickDownload = async (row: CardRow) => {
@@ -231,11 +279,63 @@ export default function AdminCardsPage() {
     }
   };
 
+  // Changes the print status, shows it at once, and puts it back if the save fails
+  const changeStatus = async (userId: string, status: PrintStatus) => {
+    const previous = rows.find((r) => r.userId === userId)?.printStatus ?? "new";
+    if (previous === status) return;
+
+    const apply = (value: PrintStatus) => {
+      setRows((prev) => prev.map((r) => (r.userId === userId ? { ...r, printStatus: value } : r)));
+      setDetail((prev) => (prev && openId === userId ? { ...prev, printStatus: value } : prev));
+    };
+
+    apply(status);
+    const result = await sendAdminJson("/api/admin/cards", "PATCH", { id: userId, status });
+    if (!result.ok) {
+      apply(previous);
+      toast({
+        title: "Could not save the status",
+        description: "Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const saveNote = async () => {
+    if (!openId) return;
+    const note = noteDraft.trim();
+    setSavingNote(true);
+    const result = await sendAdminJson("/api/admin/cards", "PATCH", { id: openId, note });
+    setSavingNote(false);
+
+    if (result.ok) {
+      setRows((prev) => prev.map((r) => (r.userId === openId ? { ...r, adminNote: note } : r)));
+      setDetail((prev) => (prev ? { ...prev, adminNote: note } : prev));
+      setNoteDraft(note);
+      toast({ title: "Note saved" });
+    } else {
+      toast({
+        title: "Could not save the note",
+        description: "Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
   const tierFilters: { key: TierFilter; label: string }[] = [
     { key: "all", label: "All" },
     { key: "essential", label: "Essential" },
     { key: "premium", label: "Premium" },
   ];
+
+  const statusFilters: { key: StatusFilter; label: string }[] = [
+    { key: "all", label: "Any status" },
+    { key: "new", label: STATUS_LABELS.new },
+    { key: "ready", label: STATUS_LABELS.ready },
+    { key: "printed", label: STATUS_LABELS.printed },
+  ];
+
+  const noteDirty = detail ? noteDraft.trim() !== detail.adminNote : false;
 
   return (
     <AdminShell>
@@ -243,8 +343,10 @@ export default function AdminCardsPage() {
         <div>
           <h1 className="font-heading text-3xl font-semibold">Card designs</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Every saved card design. Preview one, or download the front and back as print-ready PNG
-            files. Check uploaded logos before you print. Only you can see this page.
+            Every saved card design, with a print status and a private note. Preview one, or
+            download the front and back as print-ready PNG files. Check uploaded logos before you
+            print. If a member changes a design after you marked it, it goes back to New. Only you
+            can see this page.
           </p>
         </div>
         <Button type="button" variant="outline" onClick={load}>
@@ -254,6 +356,27 @@ export default function AdminCardsPage() {
       </div>
 
       <div className="mt-6 flex flex-wrap items-center gap-2">
+        {statusFilters.map((f) => (
+          <button
+            key={f.key}
+            type="button"
+            onClick={() => {
+              setStatusFilter(f.key);
+              setPage(1);
+            }}
+            aria-pressed={statusFilter === f.key}
+            className={`rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${
+              statusFilter === f.key
+                ? "border-primary bg-primary/15 text-navy"
+                : "border-border text-muted-foreground hover:text-navy"
+            }`}
+          >
+            {f.label} ({statusCounts[f.key]})
+          </button>
+        ))}
+      </div>
+
+      <div className="mt-3 flex flex-wrap items-center gap-2">
         {tierFilters.map((f) => (
           <button
             key={f.key}
@@ -291,7 +414,7 @@ export default function AdminCardsPage() {
         </p>
       ) : (
         <div className="mt-6 overflow-x-auto rounded-2xl border border-border bg-card">
-          <table className="w-full min-w-[46rem] text-left text-sm">
+          <table className="w-full min-w-[54rem] text-left text-sm">
             <thead className="border-b border-border text-xs uppercase text-muted-foreground">
               <tr>
                 <th className="px-4 py-3 font-semibold">Member</th>
@@ -299,6 +422,7 @@ export default function AdminCardsPage() {
                 <th className="px-4 py-3 font-semibold">Look</th>
                 <th className="px-4 py-3 font-semibold">Logo</th>
                 <th className="px-4 py-3 font-semibold">Updated</th>
+                <th className="px-4 py-3 font-semibold">Status</th>
                 <th className="px-4 py-3 font-semibold">Files</th>
               </tr>
             </thead>
@@ -319,6 +443,14 @@ export default function AdminCardsPage() {
                         <span className="text-muted-foreground">No profile</span>
                       )}
                     </div>
+                    {r.adminNote && (
+                      <div
+                        className="mt-1 max-w-[14rem] truncate text-xs text-muted-foreground"
+                        title={r.adminNote}
+                      >
+                        Note: {r.adminNote}
+                      </div>
+                    )}
                   </td>
                   <td className="px-4 py-3">
                     <span
@@ -349,6 +481,20 @@ export default function AdminCardsPage() {
                   <td className="px-4 py-3">{r.hasLogo ? "Yes" : "-"}</td>
                   <td className="whitespace-nowrap px-4 py-3">
                     {new Date(r.updatedAt).toLocaleDateString()}
+                  </td>
+                  <td className="px-4 py-3">
+                    <select
+                      aria-label={`Print status for ${r.displayName}`}
+                      value={r.printStatus}
+                      onChange={(e) => changeStatus(r.userId, e.target.value as PrintStatus)}
+                      className={rowSelectClass}
+                    >
+                      {(Object.keys(STATUS_LABELS) as PrintStatus[]).map((s) => (
+                        <option key={s} value={s}>
+                          {STATUS_LABELS[s]}
+                        </option>
+                      ))}
+                    </select>
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex flex-wrap gap-2">
@@ -433,7 +579,7 @@ export default function AdminCardsPage() {
             </p>
           )}
 
-          {rendered && detail && (
+          {rendered && detail && openId && (
             <div className="space-y-4">
               <div>
                 <p className="mb-2 text-sm font-semibold text-navy">Front</p>
@@ -464,6 +610,67 @@ export default function AdminCardsPage() {
                 <dt>Logo</dt>
                 <dd className="text-foreground">{detail.design.logoData ? "Uploaded" : "None"}</dd>
               </dl>
+
+              {/* Print status and note */}
+              <div className="space-y-3 rounded-2xl border border-border bg-background p-4">
+                <div className="flex flex-wrap items-center gap-3">
+                  <label htmlFor="print-status" className="text-sm font-semibold text-navy">
+                    Print status
+                  </label>
+                  <select
+                    id="print-status"
+                    value={detail.printStatus}
+                    onChange={(e) => changeStatus(openId, e.target.value as PrintStatus)}
+                    className={rowSelectClass}
+                  >
+                    {(Object.keys(STATUS_LABELS) as PrintStatus[]).map((s) => (
+                      <option key={s} value={s}>
+                        {STATUS_LABELS[s]}
+                      </option>
+                    ))}
+                  </select>
+                  {detail.printStatus !== "printed" && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => changeStatus(openId, "printed")}
+                    >
+                      <CheckCircle2 aria-hidden="true" />
+                      Mark as printed
+                    </Button>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <label htmlFor="admin-note" className="text-sm font-semibold text-navy">
+                    Note (only you can see this)
+                  </label>
+                  <textarea
+                    id="admin-note"
+                    value={noteDraft}
+                    maxLength={NOTE_MAX}
+                    rows={3}
+                    onChange={(e) => setNoteDraft(e.target.value)}
+                    placeholder="For example: customer wants a bigger logo"
+                    className="w-full rounded-xl border border-input bg-card px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  />
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="text-xs text-muted-foreground">
+                      {noteDraft.length} / {NOTE_MAX}
+                    </p>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={saveNote}
+                      disabled={!noteDirty || savingNote}
+                    >
+                      {savingNote && <Loader2 className="animate-spin" aria-hidden="true" />}
+                      Save note
+                    </Button>
+                  </div>
+                </div>
+              </div>
 
               <div className="grid gap-3 sm:grid-cols-3">
                 <Button
