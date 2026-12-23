@@ -20,7 +20,24 @@ export const TIER_LABELS: Record<CardTier, string> = {
 // ---------- Layouts ----------
 
 export const ESSENTIAL_LAYOUTS = ["classic", "centered", "bold"] as const;
-export const PREMIUM_LAYOUTS = ["split", "minimal", "stripe", "frame", "banner", "mirror"] as const;
+export const PREMIUM_LAYOUTS = [
+  "split",
+  "minimal",
+  "stripe",
+  "frame",
+  "banner",
+  "mirror",
+  "spotlight",
+  "wave",
+  "panel",
+  "ribbon",
+  "dots",
+  "badge",
+  "ripple",
+  "fade",
+  "corners",
+  "duo",
+] as const;
 export const LAYOUTS = [...ESSENTIAL_LAYOUTS, ...PREMIUM_LAYOUTS] as const;
 export type CardLayout = (typeof LAYOUTS)[number];
 
@@ -34,6 +51,16 @@ export const LAYOUT_LABELS: Record<CardLayout, string> = {
   frame: "Frame",
   banner: "Banner",
   mirror: "Mirror",
+  spotlight: "Spotlight",
+  wave: "Wave",
+  panel: "Panel",
+  ribbon: "Ribbon",
+  dots: "Dots",
+  badge: "Badge",
+  ripple: "Ripple",
+  fade: "Fade",
+  corners: "Corners",
+  duo: "Duo",
 };
 
 // ---------- Fonts ----------
@@ -173,7 +200,9 @@ export type CardDesign = {
   logoX: number; // centre of the logo, 0 to 1 across the card
   logoY: number; // centre of the logo, 0 to 1 down the card
   logoScale: number; // logo width as a share of the card width
-  // Premium only: the same logo, also placed on the back with its own position and size
+  // Premium only: show the logo on the front, the back, or both
+  frontLogoShow: boolean;
+  // Premium only: the same logo on the back with its own position and size
   backLogoShow: boolean;
   backLogoX: number;
   backLogoY: number;
@@ -199,6 +228,7 @@ export function defaultDesign(seed: {
     logoX: 0.2,
     logoY: 0.22,
     logoScale: 0.16,
+    frontLogoShow: true,
     backLogoShow: false,
     backLogoX: 0.5,
     backLogoY: 0.4,
@@ -229,6 +259,7 @@ export function coerceToTier(design: CardDesign, tier: CardTier): CardDesign {
         : "#182D3A",
     accent: essentialAccents.includes(design.accent) ? design.accent : "#2A9D8F",
     logoData: null,
+    frontLogoShow: true,
     backLogoShow: false,
   };
 }
@@ -275,6 +306,7 @@ export async function getMyCardDesign(): Promise<CardDesign | null> {
     logoX: num(row.logo_x, 0.2),
     logoY: num(row.logo_y, 0.22),
     logoScale: num(row.logo_scale, 0.16),
+    frontLogoShow: row.front_logo_show !== false,
     backLogoShow: row.back_logo_show === true && logoData !== null,
     backLogoX: num(row.back_logo_x, 0.5),
     backLogoY: num(row.back_logo_y, 0.4),
@@ -303,6 +335,7 @@ export async function saveMyCardDesign(
     p_logo_x: Number(design.logoX.toFixed(4)),
     p_logo_y: Number(design.logoY.toFixed(4)),
     p_logo_scale: Number(design.logoScale.toFixed(4)),
+    p_front_logo_show: design.frontLogoShow,
     p_back_logo_show: logo !== null && design.backLogoShow,
     p_back_logo_x: Number(design.backLogoX.toFixed(4)),
     p_back_logo_y: Number(design.backLogoY.toFixed(4)),

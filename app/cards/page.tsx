@@ -38,8 +38,8 @@ const TIERS = [
     blurb: "Make it truly yours, with your own logo and colours.",
     features: [
       "Everything in Essential",
-      "Upload your logo and place it anywhere on the card",
-      "9 layouts and 10 fonts",
+      "Upload your logo and place it on the front, the back, or both",
+      "19 layouts and 10 fonts",
       "Any colour for the whole card, from a colour grid or your own hex code",
       "Premium presentation box",
     ],

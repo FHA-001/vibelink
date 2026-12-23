@@ -2,6 +2,7 @@ import {
   CARD_HEIGHT,
   CARD_WIDTH,
   cardPalette,
+  hexToRgb,
   onColor,
   type CardDesign,
   type CardLayout,
@@ -64,7 +65,17 @@ type Decor =
   | "footer"
   | "bar-center"
   | "bar-left"
-  | "bar-top";
+  | "bar-top"
+  | "circle"
+  | "wave"
+  | "panel-right"
+  | "ribbon"
+  | "dots"
+  | "pill"
+  | "ripple"
+  | "fade"
+  | "corners"
+  | "duo";
 
 type QrPlan = {
   x: number;
@@ -203,6 +214,139 @@ const PLANS: Record<CardLayout, FrontPlan> = {
     companyY: 416,
     qr: { x: LEFT, y: 196, size: 270, border: "accent" },
   },
+  // A large accent circle behind the QR code
+  spotlight: {
+    decor: "circle",
+    align: "left",
+    textX: LEFT,
+    maxWidth: 440,
+    nameY: 336,
+    nameMax: 70,
+    nameLines: 1,
+    titleY: 392,
+    companyY: 436,
+    qr: { x: 635, y: 235, size: 230, border: "panel" },
+  },
+  // A wavy accent band along the bottom
+  wave: {
+    decor: "wave",
+    align: "left",
+    textX: LEFT,
+    maxWidth: 520,
+    nameY: 250,
+    nameMax: 70,
+    nameLines: 1,
+    titleY: 306,
+    companyY: 350,
+    qr: { x: RIGHT - 240, y: 160, size: 240, border: "accent" },
+  },
+  // A solid accent panel on the right holds the QR code
+  panel: {
+    decor: "panel-right",
+    align: "left",
+    textX: LEFT,
+    maxWidth: 340,
+    nameY: 262,
+    nameMax: 56,
+    nameLines: 2,
+    titleY: 396,
+    companyY: 440,
+    tapOnAccent: true,
+    qr: { x: 598, y: 206, size: 250, border: "panel" },
+  },
+  // A diagonal ribbon across the top left corner
+  ribbon: {
+    decor: "ribbon",
+    align: "left",
+    textX: LEFT,
+    maxWidth: 518,
+    nameY: 336,
+    nameMax: 72,
+    nameLines: 1,
+    titleY: 392,
+    companyY: 436,
+    qr: { x: RIGHT - 270, y: 204, size: 270, border: "accent" },
+  },
+  // A small grid of dots in the lower left corner
+  dots: {
+    decor: "dots",
+    align: "left",
+    textX: LEFT,
+    maxWidth: 518,
+    nameY: 300,
+    nameMax: 72,
+    nameLines: 1,
+    titleY: 356,
+    companyY: 400,
+    qr: { x: RIGHT - 250, y: 190, size: 250, border: "accent" },
+  },
+  // The name sits on a rounded accent badge
+  badge: {
+    decor: "pill",
+    align: "left",
+    textX: LEFT,
+    maxWidth: 484,
+    nameY: 336,
+    nameMax: 66,
+    nameLines: 1,
+    titleY: 392,
+    companyY: 436,
+    nameOnAccent: true,
+    subOnAccent: true,
+    qr: { x: RIGHT - 240, y: 200, size: 240, border: "accent" },
+  },
+  // Rings spreading from the top left corner
+  ripple: {
+    decor: "ripple",
+    align: "left",
+    textX: LEFT,
+    maxWidth: 518,
+    nameY: 346,
+    nameMax: 72,
+    nameLines: 1,
+    titleY: 402,
+    companyY: 446,
+    qr: { x: RIGHT - 270, y: 204, size: 270, border: "accent" },
+  },
+  // The accent colour fades in from the bottom
+  fade: {
+    decor: "fade",
+    align: "left",
+    textX: LEFT,
+    maxWidth: 518,
+    nameY: 290,
+    nameMax: 72,
+    nameLines: 1,
+    titleY: 346,
+    companyY: 390,
+    qr: { x: RIGHT - 250, y: 180, size: 250, border: "accent" },
+  },
+  // Four accent corner marks
+  corners: {
+    decor: "corners",
+    align: "left",
+    textX: LEFT + 10,
+    maxWidth: 520,
+    nameY: 322,
+    nameMax: 70,
+    nameLines: 1,
+    titleY: 378,
+    companyY: 422,
+    qr: { x: RIGHT - 230, y: 214, size: 230, border: "line" },
+  },
+  // A slim accent bar along the top and the bottom
+  duo: {
+    decor: "duo",
+    align: "left",
+    textX: LEFT,
+    maxWidth: 518,
+    nameY: 300,
+    nameMax: 72,
+    nameLines: 1,
+    titleY: 356,
+    companyY: 400,
+    qr: { x: RIGHT - 250, y: 190, size: 250, border: "accent" },
+  },
 };
 
 // The back keeps a simpler version of the same decoration
@@ -216,6 +360,16 @@ const BACK_DECOR: Record<CardLayout, Decor> = {
   frame: "frame",
   banner: "band",
   mirror: "swoosh",
+  spotlight: "swoosh",
+  wave: "band",
+  panel: "stripe",
+  ribbon: "ribbon",
+  dots: "dots",
+  badge: "none",
+  ripple: "ripple",
+  fade: "fade",
+  corners: "corners",
+  duo: "duo",
 };
 
 // "POWERED BY VIBELINK" sits at the bottom of the front, placed so it never meets the decoration
@@ -232,6 +386,16 @@ const POWERED: Record<
   frame: { x: W / 2, y: 556, align: "center" },
   banner: { x: W / 2, y: 588, align: "center", onAccent: true },
   mirror: { x: W / 2, y: 586, align: "center" },
+  spotlight: { x: W / 2, y: 586, align: "center" },
+  wave: { x: W / 2, y: 586, align: "center", onAccent: true },
+  panel: { x: LEFT, y: 586, align: "left" },
+  ribbon: { x: W / 2, y: 586, align: "center" },
+  dots: { x: W / 2, y: 586, align: "center" },
+  badge: { x: W / 2, y: 586, align: "center" },
+  ripple: { x: W / 2, y: 586, align: "center" },
+  fade: { x: W / 2, y: 586, align: "center" },
+  corners: { x: W / 2, y: 586, align: "center" },
+  duo: { x: W / 2, y: 566, align: "center" },
 };
 
 // ---------- Drawing helpers ----------
@@ -274,14 +438,20 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
 }
 
+function withAlpha(hex: string, alpha: number): string {
+  const [r, g, b] = hexToRgb(hex);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
 // Where the customer's logo sits on the front or the back of the card,
-// always kept inside the printable area. The back returns nothing when it is switched off.
+// always kept inside the printable area. A side where the logo is switched off returns nothing.
 export function userLogoRect(
   design: CardDesign,
   img: LogoSource | null,
   side: "front" | "back" = "front"
 ): { x: number; y: number; w: number; h: number } | null {
   if (!design.logoData || !img) return null;
+  if (side === "front" && !design.frontLogoShow) return null;
   if (side === "back" && !design.backLogoShow) return null;
 
   const scale = side === "front" ? design.logoScale : design.backLogoScale;
@@ -550,6 +720,147 @@ function drawDecor(
       drawAccentBar(ctx, LEFT + 326, 244, 72, 6, accent);
       break;
 
+    case "circle":
+      clipToPanel(ctx, () => {
+        ctx.fillStyle = accent;
+        ctx.beginPath();
+        ctx.arc(750, 350, 200, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = line;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(750, 350, 218, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+      break;
+
+    case "wave":
+      clipToPanel(ctx, () => {
+        ctx.fillStyle = accent;
+        ctx.beginPath();
+        ctx.moveTo(MARGIN, 500);
+        ctx.bezierCurveTo(200, 430, 360, 430, 506, 490);
+        ctx.bezierCurveTo(650, 550, 800, 540, right, 470);
+        ctx.lineTo(right, bottom);
+        ctx.lineTo(MARGIN, bottom);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = line;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(MARGIN, 470);
+        ctx.bezierCurveTo(200, 400, 360, 400, 506, 460);
+        ctx.bezierCurveTo(650, 520, 800, 510, right, 440);
+        ctx.stroke();
+      });
+      break;
+
+    case "panel-right":
+      clipToPanel(ctx, () => {
+        ctx.fillStyle = accent;
+        ctx.fillRect(470, MARGIN, right - 470, H - MARGIN * 2);
+      });
+      break;
+
+    case "ribbon":
+      clipToPanel(ctx, () => {
+        ctx.fillStyle = accent;
+        ctx.beginPath();
+        ctx.moveTo(MARGIN, 170);
+        ctx.lineTo(MARGIN, 262);
+        ctx.lineTo(262, MARGIN);
+        ctx.lineTo(170, MARGIN);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = line;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(MARGIN, 300);
+        ctx.lineTo(300, MARGIN);
+        ctx.stroke();
+      });
+      break;
+
+    case "dots":
+      clipToPanel(ctx, () => {
+        ctx.fillStyle = accent;
+        for (let row = 0; row < 4; row++) {
+          for (let col = 0; col < 7; col++) {
+            ctx.beginPath();
+            ctx.arc(72 + col * 24, 486 + row * 24, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      });
+      break;
+
+    case "pill":
+      roundedRect(ctx, 60, 244, 548, 214, 32);
+      ctx.fillStyle = accent;
+      ctx.fill();
+      break;
+
+    case "ripple":
+      clipToPanel(ctx, () => {
+        ctx.fillStyle = accent;
+        ctx.beginPath();
+        ctx.moveTo(MARGIN, MARGIN);
+        ctx.arc(MARGIN, MARGIN, 64, 0, Math.PI / 2);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 3;
+        for (const radius of [114, 164, 214]) {
+          ctx.beginPath();
+          ctx.arc(MARGIN, MARGIN, radius, 0, Math.PI / 2);
+          ctx.stroke();
+        }
+      });
+      break;
+
+    case "fade":
+      clipToPanel(ctx, () => {
+        const gradient = ctx.createLinearGradient(0, bottom, 0, 300);
+        gradient.addColorStop(0, withAlpha(accent, 0.4));
+        gradient.addColorStop(1, withAlpha(accent, 0));
+        ctx.fillStyle = gradient;
+        ctx.fillRect(MARGIN, 300, W - MARGIN * 2, bottom - 300);
+      });
+      break;
+
+    case "corners": {
+      const inset = 60;
+      const len = 58;
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 4;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      const corner = (x: number, y: number, dx: number, dy: number) => {
+        ctx.beginPath();
+        ctx.moveTo(x + dx * len, y);
+        ctx.lineTo(x, y);
+        ctx.lineTo(x, y + dy * len);
+        ctx.stroke();
+      };
+      corner(inset, inset, 1, 1);
+      corner(W - inset, inset, -1, 1);
+      corner(inset, H - inset, 1, -1);
+      corner(W - inset, H - inset, -1, -1);
+      break;
+    }
+
+    case "duo":
+      clipToPanel(ctx, () => {
+        ctx.fillStyle = accent;
+        ctx.fillRect(MARGIN, MARGIN, W - MARGIN * 2, 16);
+        ctx.fillRect(MARGIN, bottom - 16, W - MARGIN * 2, 16);
+      });
+      break;
+
     default:
       break;
   }
@@ -793,7 +1104,7 @@ function drawBack(ctx: CanvasRenderingContext2D, o: RenderOptions) {
   paintBase(ctx, design.bgColor);
   drawDecor(ctx, decor, design.accent);
 
-  // In the Stripe layout the corner stripe crosses the lower left, so the text moves right
+  // In the Stripe look the corner stripe crosses the lower left, so the text moves right
   const stripe = decor === "stripe";
   const cx = stripe ? W / 2 + 90 : W / 2;
 

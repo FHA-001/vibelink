@@ -75,6 +75,7 @@ export async function GET(request: Request) {
           logoX: Number(row.logo_x),
           logoY: Number(row.logo_y),
           logoScale: Number(row.logo_scale),
+          frontLogoShow: row.front_logo_show !== false,
           backLogoShow: row.back_logo_show === true && logoData !== null,
           backLogoX: numberOr(row.back_logo_x, 0.5),
           backLogoY: numberOr(row.back_logo_y, 0.4),

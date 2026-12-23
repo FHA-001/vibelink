@@ -41,6 +41,7 @@ import { CARD_FONTS, ensureCardFont } from "./card-fonts";
 import { decodeImage, loadBrandLogo, logoToCanvas } from "./cards-assets";
 
 type Side = "front" | "back";
+type LogoPlacement = "front" | "both" | "back";
 
 type Props = {
   username: string;
@@ -60,8 +61,8 @@ const TIER_SUMMARY: Record<CardTier, string[]> = {
     "Your name, title and QR code",
   ],
   premium: [
-    "Your logo on the front and back, placed anywhere",
-    "9 layouts and 10 fonts",
+    "Your logo on the front, the back or both",
+    "19 layouts and 10 fonts",
     "Any colour for the whole card",
   ],
 };
@@ -231,6 +232,13 @@ export function CardDesigner({ username, initial, isAdmin, loggedIn, restoredDra
 
   const premium = design.tier === "premium";
 
+  // Where the logo shows: the front only, the back only, or both
+  const placement: LogoPlacement = design.backLogoShow
+    ? design.frontLogoShow
+      ? "both"
+      : "back"
+    : "front";
+
   const update = <K extends keyof CardDesign>(key: K, value: CardDesign[K]) => {
     setDesign((prev) => ({ ...prev, [key]: value }));
     setDirty(true);
@@ -346,7 +354,7 @@ export function CardDesigner({ username, initial, isAdmin, loggedIn, restoredDra
     try {
       const data = await fileToLogoData(file);
       update("logoData", data);
-      setSide("front");
+      setSide(design.frontLogoShow ? "front" : "back");
     } catch (error) {
       toast({
         title: "Could not use that logo",
@@ -359,15 +367,22 @@ export function CardDesigner({ username, initial, isAdmin, loggedIn, restoredDra
   };
 
   const removeLogo = () => {
-    // Without a logo there is nothing to show on the back either
-    setDesign((prev) => ({ ...prev, logoData: null, backLogoShow: false }));
+    // Without a logo there is nothing to show on either side
+    setDesign((prev) => ({ ...prev, logoData: null, frontLogoShow: true, backLogoShow: false }));
     setDirty(true);
   };
 
-  const toggleBackLogo = (checked: boolean) => {
-    update("backLogoShow", checked);
-    // Show the back so the person sees where the logo landed
-    if (checked) setSide("back");
+  const setLogoPlacement = (mode: LogoPlacement) => {
+    setDesign((prev) => ({
+      ...prev,
+      frontLogoShow: mode !== "back",
+      backLogoShow: mode !== "front",
+    }));
+    setDirty(true);
+    // Show the side where the logo just appeared, so the person sees where it landed
+    if (mode === "front") setSide("front");
+    else if (mode === "back") setSide("back");
+    else setSide(design.backLogoShow ? "front" : "back");
   };
 
   // Keeps the logo inside the printable area after it moves or changes size
@@ -665,7 +680,7 @@ export function CardDesigner({ username, initial, isAdmin, loggedIn, restoredDra
             </div>
             {backBox && (
               <p className="mt-2 text-xs text-muted-foreground">
-                Drag your logo to place it on the back too. Use the minus and plus buttons to resize it.
+                Drag your logo to place it on the back. Use the minus and plus buttons to resize it.
               </p>
             )}
           </div>
@@ -762,7 +777,7 @@ export function CardDesigner({ username, initial, isAdmin, loggedIn, restoredDra
                   </div>
                 </div>
                 <p className="rounded-xl bg-primary/10 p-3 text-xs leading-relaxed text-foreground">
-                  Want your own logo, 9 layouts, 10 fonts and any colour for the whole card? Choose
+                  Want your own logo, 19 layouts, 10 fonts and any colour for the whole card? Choose
                   Premium above.
                 </p>
               </>
@@ -811,15 +826,33 @@ export function CardDesigner({ username, initial, isAdmin, loggedIn, restoredDra
 
               {design.logoData && (
                 <>
-                  <label className="flex items-center gap-3 text-sm">
-                    <input
-                      type="checkbox"
-                      checked={design.backLogoShow}
-                      onChange={(e) => toggleBackLogo(e.target.checked)}
-                      className="size-4 rounded border-border"
-                    />
-                    Also show my logo on the back of the card
-                  </label>
+                  <div className="space-y-2">
+                    <Label>Where should your logo show?</Label>
+                    <div
+                      className="flex flex-wrap gap-2"
+                      role="group"
+                      aria-label="Where your logo shows on the card"
+                    >
+                      <Choice
+                        selected={placement === "front"}
+                        onClick={() => setLogoPlacement("front")}
+                      >
+                        Front only
+                      </Choice>
+                      <Choice
+                        selected={placement === "both"}
+                        onClick={() => setLogoPlacement("both")}
+                      >
+                        Front and back
+                      </Choice>
+                      <Choice
+                        selected={placement === "back"}
+                        onClick={() => setLogoPlacement("back")}
+                      >
+                        Back only
+                      </Choice>
+                    </div>
+                  </div>
                   <p className="rounded-xl bg-primary/10 p-3 text-xs leading-relaxed text-foreground">
                     Drag the logo directly on the card preview at the top of the page. Use the minus and
                     plus buttons on the card to resize it. The front and the back each keep their own
