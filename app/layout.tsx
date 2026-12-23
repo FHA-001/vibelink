@@ -81,6 +81,9 @@ export const metadata: Metadata = {
     // google: 'your-google-verification-code',
     // yandex: 'your-yandex-verification-code',
   },
+  other: {
+    'business-profile-verification': 'H1T-lKuVXHYjRQW59NyzfmWnNJEBv4tBZsCe387oAEA',
+  },
   icons: {
     icon: [
       { url: '/icon-192.jpg', sizes: '192x192', type: 'image/jpeg' },
