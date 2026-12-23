@@ -21,7 +21,7 @@ function sourceSize(src: LogoSource): { w: number; h: number } {
 export type CardAssets = {
   // The VibeLink logo, used on the back
   logo: HTMLImageElement | null;
-  // The customer's own logo (Premium), used on the front
+  // The customer's own logo (Premium), used on the front and, if chosen, the back
   userLogo: LogoSource | null;
   // A canvas holding the finished QR code
   qr: HTMLCanvasElement | null;
@@ -48,6 +48,9 @@ const RIGHT = W - 92; // right edge of the content
 
 const GOLD = "#C9A227";
 const TEAL = "#2A9D8F";
+
+// The small line on the back. Change the size here if you want it bigger or smaller.
+const TAGLINE_SIZE = 22;
 
 // ---------- Layout plans ----------
 
@@ -271,19 +274,26 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
 }
 
-// Where the customer's logo sits on the card, always kept inside the printable area
+// Where the customer's logo sits on the front or the back of the card,
+// always kept inside the printable area. The back returns nothing when it is switched off.
 export function userLogoRect(
   design: CardDesign,
-  img: LogoSource | null
+  img: LogoSource | null,
+  side: "front" | "back" = "front"
 ): { x: number; y: number; w: number; h: number } | null {
   if (!design.logoData || !img) return null;
+  if (side === "back" && !design.backLogoShow) return null;
 
-  const w = clamp(design.logoScale, 0.05, 0.5) * W;
+  const scale = side === "front" ? design.logoScale : design.backLogoScale;
+  const cx = side === "front" ? design.logoX : design.backLogoX;
+  const cy = side === "front" ? design.logoY : design.backLogoY;
+
+  const w = clamp(scale, 0.05, 0.5) * W;
   const size = sourceSize(img);
   const ratio = (size.h || 1) / (size.w || 1);
   const h = w * ratio;
-  const x = clamp(design.logoX * W - w / 2, MARGIN + 8, W - MARGIN - 8 - w);
-  const y = clamp(design.logoY * H - h / 2, MARGIN + 8, H - MARGIN - 8 - h);
+  const x = clamp(cx * W - w / 2, MARGIN + 8, W - MARGIN - 8 - w);
+  const y = clamp(cy * H - h / 2, MARGIN + 8, H - MARGIN - 8 - h);
   return { x, y, w, h };
 }
 
@@ -768,7 +778,7 @@ function drawFront(ctx: CanvasRenderingContext2D, o: RenderOptions) {
 
   // The customer's own logo (Premium), drawn last so it is never hidden
   if (design.tier === "premium") {
-    const rect = userLogoRect(design, assets.userLogo);
+    const rect = userLogoRect(design, assets.userLogo, "front");
     if (rect && assets.userLogo) {
       drawContain(ctx, assets.userLogo, rect.x, rect.y, rect.w, rect.h);
     }
@@ -779,31 +789,42 @@ function drawBack(ctx: CanvasRenderingContext2D, o: RenderOptions) {
   const { design, font, assets } = o;
   const palette = cardPalette(design.bgColor);
   const decor = BACK_DECOR[design.layout];
-  const band = decor === "band";
 
   paintBase(ctx, design.bgColor);
   drawDecor(ctx, decor, design.accent);
 
-  // One line, smaller, like the sample card
-  drawLine(ctx, "Break the ice. Build real connections.", {
-    x: W / 2,
-    y: band ? 350 : 290,
-    align: "center",
-    weight: font.nameWeight,
-    family: font.family,
-    maxSize: 38,
-    minSize: 20,
-    maxWidth: 800,
-    color: palette.text,
-  });
+  // In the Stripe layout the corner stripe crosses the lower left, so the text moves right
+  const stripe = decor === "stripe";
+  const cx = stripe ? W / 2 + 90 : W / 2;
 
   drawBrand(ctx, {
-    x: W / 2,
-    y: 500,
+    x: cx,
+    y: 496,
     color: palette.text,
     font,
     logo: assets.logo,
   });
+
+  // A very small line, close under the web address
+  drawLine(ctx, "Break the ice. Build real connections.", {
+    x: cx,
+    y: 548,
+    align: "center",
+    weight: font.bodyWeight,
+    family: font.family,
+    maxSize: TAGLINE_SIZE,
+    minSize: 14,
+    maxWidth: stripe ? 500 : 800,
+    color: palette.muted,
+  });
+
+  // The customer's own logo on the back (Premium), drawn last so it is never hidden
+  if (design.tier === "premium") {
+    const rect = userLogoRect(design, assets.userLogo, "back");
+    if (rect && assets.userLogo) {
+      drawContain(ctx, assets.userLogo, rect.x, rect.y, rect.w, rect.h);
+    }
+  }
 }
 
 export function renderCard(

@@ -8,6 +8,11 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const PRINT_STATUSES = ["new", "ready", "printed"];
 const NOTE_MAX = 500;
 
+function numberOr(value: unknown, fallback: number): number {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : fallback;
+}
+
 // Without ?id= this returns the list (small rows, no logo pictures).
 // With ?id=<member id> it returns the full design of one member, including the logo.
 export async function GET(request: Request) {
@@ -52,6 +57,8 @@ export async function GET(request: Request) {
 
     const { data: userData } = await supabase.auth.admin.getUserById(id);
 
+    const logoData = (row.logo_data as string | null) ?? null;
+
     return NextResponse.json(
       {
         design: {
@@ -64,10 +71,14 @@ export async function GET(request: Request) {
           title: (row.title as string | null) ?? "",
           company: (row.company as string | null) ?? "",
           showCompany: row.show_company !== false,
-          logoData: (row.logo_data as string | null) ?? null,
+          logoData,
           logoX: Number(row.logo_x),
           logoY: Number(row.logo_y),
           logoScale: Number(row.logo_scale),
+          backLogoShow: row.back_logo_show === true && logoData !== null,
+          backLogoX: numberOr(row.back_logo_x, 0.5),
+          backLogoY: numberOr(row.back_logo_y, 0.4),
+          backLogoScale: numberOr(row.back_logo_scale, 0.2),
         },
         username: profile.username as string,
         fullName: (profile.full_name as string | null) ?? null,

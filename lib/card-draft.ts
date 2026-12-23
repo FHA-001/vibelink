@@ -73,6 +73,10 @@ export function loadCardDraft(): CardDesign | null {
       logoX: num(row.logoX, 0.2, 0, 1),
       logoY: num(row.logoY, 0.22, 0, 1),
       logoScale: num(row.logoScale, 0.16, 0.05, 0.5),
+      backLogoShow: row.backLogoShow === true && logo !== null,
+      backLogoX: num(row.backLogoX, 0.5, 0, 1),
+      backLogoY: num(row.backLogoY, 0.4, 0, 1),
+      backLogoScale: num(row.backLogoScale, 0.2, 0.05, 0.5),
     };
 
     return design.tier === "essential" ? coerceToTier(design, "essential") : design;

@@ -173,6 +173,11 @@ export type CardDesign = {
   logoX: number; // centre of the logo, 0 to 1 across the card
   logoY: number; // centre of the logo, 0 to 1 down the card
   logoScale: number; // logo width as a share of the card width
+  // Premium only: the same logo, also placed on the back with its own position and size
+  backLogoShow: boolean;
+  backLogoX: number;
+  backLogoY: number;
+  backLogoScale: number;
 };
 
 export function defaultDesign(seed: {
@@ -194,6 +199,10 @@ export function defaultDesign(seed: {
     logoX: 0.2,
     logoY: 0.22,
     logoScale: 0.16,
+    backLogoShow: false,
+    backLogoX: 0.5,
+    backLogoY: 0.4,
+    backLogoScale: 0.2,
   };
 }
 
@@ -220,6 +229,7 @@ export function coerceToTier(design: CardDesign, tier: CardTier): CardDesign {
         : "#182D3A",
     accent: essentialAccents.includes(design.accent) ? design.accent : "#2A9D8F",
     logoData: null,
+    backLogoShow: false,
   };
 }
 
@@ -250,6 +260,7 @@ export async function getMyCardDesign(): Promise<CardDesign | null> {
   if (!data || typeof data !== "object") return null;
 
   const row = data as Record<string, unknown>;
+  const logoData = typeof row.logo_data === "string" && row.logo_data ? row.logo_data : null;
   return {
     tier: pick(row.tier, CARD_TIERS, "essential"),
     layout: pick(row.layout, LAYOUTS, "classic"),
@@ -260,10 +271,14 @@ export async function getMyCardDesign(): Promise<CardDesign | null> {
     title: typeof row.title === "string" ? row.title : "",
     company: typeof row.company === "string" ? row.company : "",
     showCompany: row.show_company !== false,
-    logoData: typeof row.logo_data === "string" && row.logo_data ? row.logo_data : null,
+    logoData,
     logoX: num(row.logo_x, 0.2),
     logoY: num(row.logo_y, 0.22),
     logoScale: num(row.logo_scale, 0.16),
+    backLogoShow: row.back_logo_show === true && logoData !== null,
+    backLogoX: num(row.back_logo_x, 0.5),
+    backLogoY: num(row.back_logo_y, 0.4),
+    backLogoScale: num(row.back_logo_scale, 0.2),
   };
 }
 
@@ -272,6 +287,7 @@ export async function saveMyCardDesign(
 ): Promise<{ success: boolean; error?: string }> {
   const supabase = createClient();
   const premium = design.tier === "premium";
+  const logo = premium ? design.logoData : null;
 
   const { error } = await supabase.rpc("save_my_card_design", {
     p_tier: design.tier,
@@ -283,10 +299,14 @@ export async function saveMyCardDesign(
     p_title: design.title,
     p_company: design.company,
     p_show_company: design.showCompany,
-    p_logo_data: premium ? design.logoData : null,
+    p_logo_data: logo,
     p_logo_x: Number(design.logoX.toFixed(4)),
     p_logo_y: Number(design.logoY.toFixed(4)),
     p_logo_scale: Number(design.logoScale.toFixed(4)),
+    p_back_logo_show: logo !== null && design.backLogoShow,
+    p_back_logo_x: Number(design.backLogoX.toFixed(4)),
+    p_back_logo_y: Number(design.backLogoY.toFixed(4)),
+    p_back_logo_scale: Number(design.backLogoScale.toFixed(4)),
   });
 
   if (error) {

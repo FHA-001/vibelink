@@ -40,6 +40,8 @@ import { renderCard, userLogoRect, type LogoSource } from "@/lib/card-render";
 import { CARD_FONTS, ensureCardFont } from "./card-fonts";
 import { decodeImage, loadBrandLogo, logoToCanvas } from "./cards-assets";
 
+type Side = "front" | "back";
+
 type Props = {
   username: string;
   initial: CardDesign;
@@ -58,7 +60,7 @@ const TIER_SUMMARY: Record<CardTier, string[]> = {
     "Your name, title and QR code",
   ],
   premium: [
-    "Upload your logo and place it anywhere",
+    "Your logo on the front and back, placed anywhere",
     "9 layouts and 10 fonts",
     "Any colour for the whole card",
   ],
@@ -206,6 +208,7 @@ function downloadCanvas(canvas: HTMLCanvasElement | null, filename: string) {
 }
 
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
+const clampScale = (value: number) => Math.min(0.5, Math.max(0.05, Number(value.toFixed(3))));
 
 export function CardDesigner({ username, initial, isAdmin, loggedIn, restoredDraft = false }: Props) {
   const router = useRouter();
@@ -215,15 +218,16 @@ export function CardDesigner({ username, initial, isAdmin, loggedIn, restoredDra
   const [userLogo, setUserLogo] = useState<LogoSource | null>(null);
   const [uploading, setUploading] = useState(false);
   // On a phone only one side of the card shows at a time, so the preview stays small
-  const [side, setSide] = useState<"front" | "back">("front");
+  const [side, setSide] = useState<Side>("front");
 
   const frontRef = useRef<HTMLCanvasElement>(null);
   const backRef = useRef<HTMLCanvasElement>(null);
   const qrRef = useRef<HTMLCanvasElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  const wrapRef = useRef<HTMLDivElement>(null);
+  const frontWrapRef = useRef<HTMLDivElement>(null);
+  const backWrapRef = useRef<HTMLDivElement>(null);
   const premiumBackup = useRef<CardDesign | null>(null);
-  const dragRef = useRef<{ dx: number; dy: number } | null>(null);
+  const dragRef = useRef<{ dx: number; dy: number; side: Side } | null>(null);
 
   const premium = design.tier === "premium";
 
@@ -354,34 +358,59 @@ export function CardDesigner({ username, initial, isAdmin, loggedIn, restoredDra
     }
   };
 
-  // Keeps the logo inside the printable area after it moves or changes size
-  const settleLogo = (next: CardDesign): CardDesign => {
-    const rect = userLogoRect(next, userLogo);
-    if (!rect) return next;
-    return {
-      ...next,
-      logoX: (rect.x + rect.w / 2) / CARD_WIDTH,
-      logoY: (rect.y + rect.h / 2) / CARD_HEIGHT,
-    };
-  };
-
-  const resizeLogo = (delta: number) => {
-    setDesign((prev) => {
-      const logoScale = Math.min(0.5, Math.max(0.05, Number((prev.logoScale + delta).toFixed(3))));
-      return settleLogo({ ...prev, logoScale });
-    });
+  const removeLogo = () => {
+    // Without a logo there is nothing to show on the back either
+    setDesign((prev) => ({ ...prev, logoData: null, backLogoShow: false }));
     setDirty(true);
   };
 
-  const nudgeLogo = (dx: number, dy: number) => {
+  const toggleBackLogo = (checked: boolean) => {
+    update("backLogoShow", checked);
+    // Show the back so the person sees where the logo landed
+    if (checked) setSide("back");
+  };
+
+  // Keeps the logo inside the printable area after it moves or changes size
+  const settleLogo = (next: CardDesign, which: Side): CardDesign => {
+    const rect = userLogoRect(next, userLogo, which);
+    if (!rect) return next;
+    const cx = (rect.x + rect.w / 2) / CARD_WIDTH;
+    const cy = (rect.y + rect.h / 2) / CARD_HEIGHT;
+    return which === "front"
+      ? { ...next, logoX: cx, logoY: cy }
+      : { ...next, backLogoX: cx, backLogoY: cy };
+  };
+
+  const resizeLogo = (delta: number, which: Side) => {
     setDesign((prev) =>
-      settleLogo({ ...prev, logoX: clamp01(prev.logoX + dx), logoY: clamp01(prev.logoY + dy) })
+      which === "front"
+        ? settleLogo({ ...prev, logoScale: clampScale(prev.logoScale + delta) }, "front")
+        : settleLogo({ ...prev, backLogoScale: clampScale(prev.backLogoScale + delta) }, "back")
     );
     setDirty(true);
   };
 
-  const pointToCard = (clientX: number, clientY: number) => {
-    const el = wrapRef.current;
+  const nudgeLogo = (dx: number, dy: number, which: Side) => {
+    setDesign((prev) =>
+      which === "front"
+        ? settleLogo(
+            { ...prev, logoX: clamp01(prev.logoX + dx), logoY: clamp01(prev.logoY + dy) },
+            "front"
+          )
+        : settleLogo(
+            {
+              ...prev,
+              backLogoX: clamp01(prev.backLogoX + dx),
+              backLogoY: clamp01(prev.backLogoY + dy),
+            },
+            "back"
+          )
+    );
+    setDirty(true);
+  };
+
+  const pointToCard = (which: Side, clientX: number, clientY: number) => {
+    const el = (which === "front" ? frontWrapRef : backWrapRef).current;
     if (!el) return null;
     const r = el.getBoundingClientRect();
     if (!r.width || !r.height) return null;
@@ -391,50 +420,54 @@ export function CardDesigner({ username, initial, isAdmin, loggedIn, restoredDra
     };
   };
 
-  const onLogoDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    const rect = userLogoRect(design, userLogo);
-    const p = pointToCard(e.clientX, e.clientY);
-    if (!rect || !p) return;
+  // Drag and keyboard handlers for the logo on one side of the card
+  const logoHandlers = (which: Side) => ({
+    onPointerDown: (e: React.PointerEvent<HTMLDivElement>) => {
+      const rect = userLogoRect(design, userLogo, which);
+      const p = pointToCard(which, e.clientX, e.clientY);
+      if (!rect || !p) return;
 
-    dragRef.current = { dx: p.x - (rect.x + rect.w / 2), dy: p.y - (rect.y + rect.h / 2) };
-    e.currentTarget.setPointerCapture(e.pointerId);
-    e.preventDefault();
-  };
+      dragRef.current = {
+        dx: p.x - (rect.x + rect.w / 2),
+        dy: p.y - (rect.y + rect.h / 2),
+        side: which,
+      };
+      e.currentTarget.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    },
+    onPointerMove: (e: React.PointerEvent<HTMLDivElement>) => {
+      const drag = dragRef.current;
+      if (!drag || drag.side !== which) return;
+      const p = pointToCard(which, e.clientX, e.clientY);
+      if (!p) return;
 
-  const onLogoMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    const drag = dragRef.current;
-    if (!drag) return;
-    const p = pointToCard(e.clientX, e.clientY);
-    if (!p) return;
-
-    setDesign((prev) =>
-      settleLogo({
-        ...prev,
-        logoX: clamp01((p.x - drag.dx) / CARD_WIDTH),
-        logoY: clamp01((p.y - drag.dy) / CARD_HEIGHT),
-      })
-    );
-    setDirty(true);
-  };
-
-  const onLogoUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    dragRef.current = null;
-    try {
-      e.currentTarget.releasePointerCapture(e.pointerId);
-    } catch {
-      // Nothing to release
-    }
-  };
-
-  const onLogoKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    const step = 0.01;
-    if (e.key === "ArrowLeft") nudgeLogo(-step, 0);
-    else if (e.key === "ArrowRight") nudgeLogo(step, 0);
-    else if (e.key === "ArrowUp") nudgeLogo(0, -step);
-    else if (e.key === "ArrowDown") nudgeLogo(0, step);
-    else return;
-    e.preventDefault();
-  };
+      const x = clamp01((p.x - drag.dx) / CARD_WIDTH);
+      const y = clamp01((p.y - drag.dy) / CARD_HEIGHT);
+      setDesign((prev) =>
+        which === "front"
+          ? settleLogo({ ...prev, logoX: x, logoY: y }, "front")
+          : settleLogo({ ...prev, backLogoX: x, backLogoY: y }, "back")
+      );
+      setDirty(true);
+    },
+    onPointerUp: (e: React.PointerEvent<HTMLDivElement>) => {
+      dragRef.current = null;
+      try {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      } catch {
+        // Nothing to release
+      }
+    },
+    onKeyDown: (e: React.KeyboardEvent<HTMLDivElement>) => {
+      const step = 0.01;
+      if (e.key === "ArrowLeft") nudgeLogo(-step, 0, which);
+      else if (e.key === "ArrowRight") nudgeLogo(step, 0, which);
+      else if (e.key === "ArrowUp") nudgeLogo(0, -step, which);
+      else if (e.key === "ArrowDown") nudgeLogo(0, step, which);
+      else return;
+      e.preventDefault();
+    },
+  });
 
   const handleSave = async () => {
     // Not signed in: keep the design in this browser and send the visitor to sign in.
@@ -477,16 +510,62 @@ export function CardDesigner({ username, initial, isAdmin, loggedIn, restoredDra
   const layouts: readonly CardLayout[] = premium ? LAYOUTS : ESSENTIAL_LAYOUTS;
   const fonts: readonly CardFontKey[] = premium ? FONT_KEYS : ESSENTIAL_FONTS;
 
-  // Where the invisible drag area sits on top of the card preview
-  const logoRect = premium && userLogo ? userLogoRect(design, userLogo) : null;
-  const logoBox = logoRect
-    ? {
-        cx: ((logoRect.x + logoRect.w / 2) / CARD_WIDTH) * 100,
-        cy: ((logoRect.y + logoRect.h / 2) / CARD_HEIGHT) * 100,
-        w: (logoRect.w / CARD_WIDTH) * 100,
-        h: (logoRect.h / CARD_HEIGHT) * 100,
-      }
-    : null;
+  // Where the invisible drag area sits on top of each card preview
+  const boxFor = (which: Side) => {
+    if (!premium || !userLogo) return null;
+    const rect = userLogoRect(design, userLogo, which);
+    if (!rect) return null;
+    return {
+      cx: ((rect.x + rect.w / 2) / CARD_WIDTH) * 100,
+      cy: ((rect.y + rect.h / 2) / CARD_HEIGHT) * 100,
+      w: (rect.w / CARD_WIDTH) * 100,
+      h: (rect.h / CARD_HEIGHT) * 100,
+    };
+  };
+  const frontBox = boxFor("front");
+  const backBox = boxFor("back");
+
+  // The drag area and the size buttons for the logo on one side
+  const renderLogoControls = (which: Side, box: NonNullable<ReturnType<typeof boxFor>>) => (
+    <>
+      {/* Touch and drag here to move the logo. Touching anywhere else still scrolls the page. */}
+      <div
+        role="button"
+        tabIndex={0}
+        aria-label={`Your logo on the ${which} of the card. Drag it to move it, or use the arrow keys.`}
+        {...logoHandlers(which)}
+        className="absolute cursor-grab rounded-md outline-none focus-visible:ring-2 focus-visible:ring-primary/70 active:cursor-grabbing"
+        style={{
+          left: `${box.cx}%`,
+          top: `${box.cy}%`,
+          width: `${box.w}%`,
+          height: `${box.h}%`,
+          minWidth: 44,
+          minHeight: 44,
+          transform: "translate(-50%, -50%)",
+          touchAction: "none",
+        }}
+      />
+      <div className="absolute bottom-2 left-2 flex gap-1.5">
+        <button
+          type="button"
+          aria-label={`Make the ${which} logo smaller`}
+          onClick={() => resizeLogo(-0.02, which)}
+          className="flex size-9 items-center justify-center rounded-full bg-black/65 text-white shadow-md active:scale-95"
+        >
+          <Minus className="size-4" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          aria-label={`Make the ${which} logo bigger`}
+          onClick={() => resizeLogo(0.02, which)}
+          className="flex size-9 items-center justify-center rounded-full bg-black/65 text-white shadow-md active:scale-95"
+        >
+          <Plus className="size-4" aria-hidden="true" />
+        </button>
+      </div>
+    </>
+  );
 
   return (
     <div className="space-y-8">
@@ -555,7 +634,7 @@ export function CardDesigner({ username, initial, isAdmin, loggedIn, restoredDra
 
           <div className={cn(side === "front" ? "block" : "hidden", "lg:block")}>
             <p className="mb-2 hidden text-sm font-semibold text-navy lg:block">Front</p>
-            <div ref={wrapRef} className="relative">
+            <div ref={frontWrapRef} className="relative">
               <canvas
                 ref={frontRef}
                 role="img"
@@ -563,53 +642,9 @@ export function CardDesigner({ username, initial, isAdmin, loggedIn, restoredDra
                 className="h-auto w-full rounded-2xl shadow-lg ring-1 ring-black/10"
                 style={{ aspectRatio: "1012 / 638" }}
               />
-
-              {logoBox && (
-                <>
-                  {/* Touch and drag here to move the logo. Touching anywhere else still scrolls the page. */}
-                  <div
-                    role="button"
-                    tabIndex={0}
-                    aria-label="Your logo. Drag it to move it, or use the arrow keys."
-                    onPointerDown={onLogoDown}
-                    onPointerMove={onLogoMove}
-                    onPointerUp={onLogoUp}
-                    onPointerCancel={onLogoUp}
-                    onKeyDown={onLogoKey}
-                    className="absolute cursor-grab rounded-md ring-2 ring-primary/70 active:cursor-grabbing"
-                    style={{
-                      left: `${logoBox.cx}%`,
-                      top: `${logoBox.cy}%`,
-                      width: `${logoBox.w}%`,
-                      height: `${logoBox.h}%`,
-                      minWidth: 44,
-                      minHeight: 44,
-                      transform: "translate(-50%, -50%)",
-                      touchAction: "none",
-                    }}
-                  />
-                  <div className="absolute bottom-2 left-2 flex gap-1.5">
-                    <button
-                      type="button"
-                      aria-label="Make the logo smaller"
-                      onClick={() => resizeLogo(-0.02)}
-                      className="flex size-9 items-center justify-center rounded-full bg-black/65 text-white shadow-md active:scale-95"
-                    >
-                      <Minus className="size-4" aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label="Make the logo bigger"
-                      onClick={() => resizeLogo(0.02)}
-                      className="flex size-9 items-center justify-center rounded-full bg-black/65 text-white shadow-md active:scale-95"
-                    >
-                      <Plus className="size-4" aria-hidden="true" />
-                    </button>
-                  </div>
-                </>
-              )}
+              {frontBox && renderLogoControls("front", frontBox)}
             </div>
-            {logoBox && (
+            {frontBox && (
               <p className="mt-2 text-xs text-muted-foreground">
                 Drag your logo on the card to place it. Use the minus and plus buttons to resize it.
               </p>
@@ -618,13 +653,21 @@ export function CardDesigner({ username, initial, isAdmin, loggedIn, restoredDra
 
           <div className={cn(side === "back" ? "block" : "hidden", "lg:mt-5 lg:block")}>
             <p className="mb-2 hidden text-sm font-semibold text-navy lg:block">Back</p>
-            <canvas
-              ref={backRef}
-              role="img"
-              aria-label="Preview of the back of your card"
-              className="h-auto w-full rounded-2xl shadow-lg ring-1 ring-black/10"
-              style={{ aspectRatio: "1012 / 638" }}
-            />
+            <div ref={backWrapRef} className="relative">
+              <canvas
+                ref={backRef}
+                role="img"
+                aria-label="Preview of the back of your card"
+                className="h-auto w-full rounded-2xl shadow-lg ring-1 ring-black/10"
+                style={{ aspectRatio: "1012 / 638" }}
+              />
+              {backBox && renderLogoControls("back", backBox)}
+            </div>
+            {backBox && (
+              <p className="mt-2 text-xs text-muted-foreground">
+                Drag your logo to place it on the back too. Use the minus and plus buttons to resize it.
+              </p>
+            )}
           </div>
         </div>
 
@@ -755,7 +798,7 @@ export function CardDesigner({ username, initial, isAdmin, loggedIn, restoredDra
                   {design.logoData ? "Change logo" : "Upload logo"}
                 </Button>
                 {design.logoData && (
-                  <Button type="button" variant="outline" onClick={() => update("logoData", null)}>
+                  <Button type="button" variant="outline" onClick={removeLogo}>
                     <Trash2 aria-hidden="true" />
                     Remove
                   </Button>
@@ -765,12 +808,24 @@ export function CardDesigner({ username, initial, isAdmin, loggedIn, restoredDra
                 PNG, JPEG or WebP, up to 5 MB. A logo with a transparent background looks best. Only
                 upload a logo you have the right to use.
               </p>
+
               {design.logoData && (
-                <p className="rounded-xl bg-primary/10 p-3 text-xs leading-relaxed text-foreground">
-                  Drag the logo directly on the card preview at the top of the page. Use the minus and
-                  plus buttons on the card to resize it. Check that it does not cover your name or the
-                  QR code.
-                </p>
+                <>
+                  <label className="flex items-center gap-3 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={design.backLogoShow}
+                      onChange={(e) => toggleBackLogo(e.target.checked)}
+                      className="size-4 rounded border-border"
+                    />
+                    Also show my logo on the back of the card
+                  </label>
+                  <p className="rounded-xl bg-primary/10 p-3 text-xs leading-relaxed text-foreground">
+                    Drag the logo directly on the card preview at the top of the page. Use the minus and
+                    plus buttons on the card to resize it. The front and the back each keep their own
+                    place and size. Check that it does not cover your name or the QR code.
+                  </p>
+                </>
               )}
             </section>
           )}
