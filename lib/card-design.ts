@@ -165,7 +165,7 @@ export function cardPalette(bg: string): {
   const darkText = contrast(bg, INK) >= contrast(bg, PAPER);
   return {
     text: darkText ? INK : PAPER,
-    muted: darkText ? "rgba(24, 45, 58, 0.72)" : "rgba(248, 244, 233, 0.76)",
+    muted: darkText ? "rgba(24, 45, 58, 0.92)" : "rgba(248, 244, 233, 0.94)",
     border: darkText ? "rgba(24, 45, 58, 0.16)" : "rgba(255, 255, 255, 0.16)",
     lightBg: luminance(bg) > 0.7,
   };
