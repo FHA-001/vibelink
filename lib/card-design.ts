@@ -280,17 +280,9 @@ function num(value: unknown, fallback: number): number {
   return typeof n === "number" && Number.isFinite(n) ? n : fallback;
 }
 
-export async function getMyCardDesign(): Promise<CardDesign | null> {
-  const supabase = createClient();
-  const { data, error } = await supabase.rpc("get_my_card_design");
-
-  if (error) {
-    console.error("Error loading card design:", error);
-    return null;
-  }
-  if (!data || typeof data !== "object") return null;
-
-  const row = data as Record<string, unknown>;
+// Turns a card_designs-shaped row (snake_case columns) into a CardDesign.
+// Also used for prepared card designs stored as jsonb with the same keys.
+export function cardDesignFromRow(row: Record<string, unknown>): CardDesign {
   const logoData = typeof row.logo_data === "string" && row.logo_data ? row.logo_data : null;
   return {
     tier: pick(row.tier, CARD_TIERS, "essential"),
@@ -312,6 +304,19 @@ export async function getMyCardDesign(): Promise<CardDesign | null> {
     backLogoY: num(row.back_logo_y, 0.4),
     backLogoScale: num(row.back_logo_scale, 0.2),
   };
+}
+
+export async function getMyCardDesign(): Promise<CardDesign | null> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("get_my_card_design");
+
+  if (error) {
+    console.error("Error loading card design:", error);
+    return null;
+  }
+  if (!data || typeof data !== "object") return null;
+
+  return cardDesignFromRow(data as Record<string, unknown>);
 }
 
 export async function saveMyCardDesign(

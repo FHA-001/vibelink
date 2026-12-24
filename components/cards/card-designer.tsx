@@ -52,6 +52,12 @@ type Props = {
   loggedIn: boolean;
   // True when a design made before signing in was brought back
   restoredDraft?: boolean;
+  // Admin prepared cards: save through this instead of the member's own design
+  onSaveDesign?: (design: CardDesign) => Promise<{ success: boolean; error?: string }>;
+  onSaved?: () => void;
+  saveLabel?: string;
+  // Hides the member-facing price block (used on the admin prepared card page)
+  hidePricing?: boolean;
 };
 
 const TIER_SUMMARY: Record<CardTier, string[]> = {
@@ -211,7 +217,17 @@ function downloadCanvas(canvas: HTMLCanvasElement | null, filename: string) {
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
 const clampScale = (value: number) => Math.min(0.5, Math.max(0.05, Number(value.toFixed(3))));
 
-export function CardDesigner({ username, initial, isAdmin, loggedIn, restoredDraft = false }: Props) {
+export function CardDesigner({
+  username,
+  initial,
+  isAdmin,
+  loggedIn,
+  restoredDraft = false,
+  onSaveDesign,
+  onSaved,
+  saveLabel,
+  hidePricing = false,
+}: Props) {
   const router = useRouter();
   const [design, setDesign] = useState<CardDesign>(initial);
   const [saving, setSaving] = useState(false);
@@ -503,6 +519,28 @@ export function CardDesigner({ username, initial, isAdmin, loggedIn, restoredDra
     }
 
     setSaving(true);
+
+    // Prepared card: the admin page decides where the design is stored
+    if (onSaveDesign) {
+      const result = await onSaveDesign(design);
+      setSaving(false);
+      if (result.success) {
+        setDirty(false);
+        onSaved?.();
+        toast({
+          title: "Prepared card saved",
+          description: "It is in your prepared cards list, ready to print.",
+        });
+      } else {
+        toast({
+          title: "Could not save the design",
+          description: result.error || "Please try again.",
+          variant: "destructive",
+        });
+      }
+      return;
+    }
+
     const result = await saveMyCardDesign(design);
     setSaving(false);
 
@@ -924,15 +962,19 @@ export function CardDesigner({ username, initial, isAdmin, loggedIn, restoredDra
               <p className="text-sm text-muted-foreground">
                 Your card: <span className="font-semibold text-navy">{TIER_LABELS[design.tier]}</span>
               </p>
-              <p className="font-heading text-2xl font-semibold text-navy">
-                {formatNaira(CARD_PRICES[design.tier])}
-                <span className="ml-2 text-sm font-normal text-muted-foreground">per card</span>
-              </p>
+              {!hidePricing && (
+                <p className="font-heading text-2xl font-semibold text-navy">
+                  {formatNaira(CARD_PRICES[design.tier])}
+                  <span className="ml-2 text-sm font-normal text-muted-foreground">per card</span>
+                </p>
+              )}
             </div>
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              Delivery is charged separately. Orders are not open yet, and saving your design does not
-              charge you anything.
-            </p>
+            {!hidePricing && (
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                Delivery is charged separately. Orders are not open yet, and saving your design does not
+                charge you anything.
+              </p>
+            )}
 
             {!loggedIn && (
               <p className="rounded-xl bg-primary/10 p-3 text-xs leading-relaxed text-foreground">
@@ -947,7 +989,7 @@ export function CardDesigner({ username, initial, isAdmin, loggedIn, restoredDra
               ) : (
                 <Save aria-hidden="true" />
               )}
-              {dirty ? "Save my design" : "Save design"}
+              {saveLabel ?? (dirty ? "Save my design" : "Save design")}
             </Button>
 
             {isAdmin && (

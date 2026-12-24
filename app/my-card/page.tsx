@@ -34,6 +34,18 @@ export default function MyCardPage() {
     checkAuth();
   }, []);
 
+  // Arriving with ?claimed=1 means a prepared admin card was just copied into this account
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("claimed") === "1") {
+      toast({
+        title: "Your card design is ready",
+        description: "A prepared NFC card was added to your account. You can edit it under My NFC card.",
+      });
+      window.history.replaceState(null, "", window.location.pathname);
+    }
+  }, []);
+
   const checkAuth = async () => {
     try {
       const currentUser = await getCurrentUser();

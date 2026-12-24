@@ -1673,7 +1673,7 @@ export async function fetchAdminJson<T>(
 // Admin-only save (status and note changes)
 export async function sendAdminJson(
   path: string,
-  method: 'PATCH' | 'POST',
+  method: 'PATCH' | 'POST' | 'DELETE',
   body: unknown
 ): Promise<{ ok: boolean; status: number }> {
   if (!path.startsWith('/api/admin/')) return { ok: false, status: 400 };

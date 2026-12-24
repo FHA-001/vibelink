@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Logo } from "@/components/logo";
 import { getCurrentUser, signOut, getUserProfile, saveUserProfile, isUsernameAvailable, validateUsername, ProfileVisibility } from "@/lib/auth";
+import { claimPreparedCard } from "@/lib/prepared-cards";
 import { getSafeRedirectWithFallback } from "@/lib/redirect";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -149,8 +150,10 @@ function CompleteProfileContent() {
         return;
       }
 
-      // Redirect to validated destination after successful save
-      router.push(safeRedirect);
+      // If an admin prepared a card for this username, copy the design into the account now
+      const { claimed } = await claimPreparedCard();
+      const separator = safeRedirect.includes("?") ? "&" : "?";
+      router.push(claimed ? `${safeRedirect}${separator}claimed=1` : safeRedirect);
     } catch (error) {
       setAuthError("Failed to save profile");
     } finally {
