@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/use-toast";
 import { AdminShell } from "@/components/admin/admin-shell";
-import { renderDesign } from "@/components/cards/cards-assets";
+import { downloadCardCanvas, downloadCardPair, renderDesign } from "@/components/cards/cards-assets";
 import { LAYOUT_LABELS, type CardDesign, type CardLayout } from "@/lib/card-design";
 import { fetchAdminJson, sendAdminJson } from "@/lib/auth";
 
@@ -74,26 +74,6 @@ function layoutLabel(layout: string): string {
 
 function asStatus(value: string): PrintStatus {
   return value === "ready" || value === "printed" ? value : "new";
-}
-
-function downloadCanvas(canvas: HTMLCanvasElement, filename: string) {
-  canvas.toBlob((blob) => {
-    if (!blob) return;
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }, "image/png");
-}
-
-// Saves the front, then the back a moment later (browsers can block two downloads at once)
-function downloadBoth(front: HTMLCanvasElement, back: HTMLCanvasElement, username: string) {
-  downloadCanvas(front, `vibelink-card-${username}-front.png`);
-  setTimeout(() => downloadCanvas(back, `vibelink-card-${username}-back.png`), 500);
 }
 
 // Puts a finished canvas on the page
@@ -267,7 +247,7 @@ export default function AdminCardsPage() {
     setBusyId(row.userId);
     try {
       const built = await buildCard(row.userId);
-      downloadBoth(built.front, built.back, built.detail.username);
+      downloadCardPair(built.front, built.back, built.detail.username);
     } catch (error) {
       toast({
         title: "Could not make the files",
@@ -677,7 +657,7 @@ export default function AdminCardsPage() {
                   type="button"
                   variant="outline"
                   onClick={() =>
-                    downloadCanvas(rendered.front, `vibelink-card-${detail.username}-front.png`)
+                    downloadCardCanvas(rendered.front, `vibelink-card-${detail.username}-front.png`)
                   }
                 >
                   <Download aria-hidden="true" />
@@ -687,7 +667,7 @@ export default function AdminCardsPage() {
                   type="button"
                   variant="outline"
                   onClick={() =>
-                    downloadCanvas(rendered.back, `vibelink-card-${detail.username}-back.png`)
+                    downloadCardCanvas(rendered.back, `vibelink-card-${detail.username}-back.png`)
                   }
                 >
                   <Download aria-hidden="true" />
@@ -695,7 +675,7 @@ export default function AdminCardsPage() {
                 </Button>
                 <Button
                   type="button"
-                  onClick={() => downloadBoth(rendered.front, rendered.back, detail.username)}
+                  onClick={() => downloadCardPair(rendered.front, rendered.back, detail.username)}
                 >
                   <Download aria-hidden="true" />
                   Both

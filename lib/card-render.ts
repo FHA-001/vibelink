@@ -44,6 +44,9 @@ const H = CARD_HEIGHT;
 // inside this margin (about 3 mm), so the plain card edge looks like a frame.
 const MARGIN = 36;
 const PANEL_RADIUS = 30;
+// Exported so downloads can crop the PNG to the printable area only
+export const CARD_MARGIN = MARGIN;
+export const CARD_PANEL_RADIUS = PANEL_RADIUS;
 const LEFT = 92; // left edge of the text
 const RIGHT = W - 92; // right edge of the content
 

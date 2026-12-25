@@ -1,7 +1,7 @@
 import { createRoot } from "react-dom/client";
 import { QRCodeCanvas } from "qrcode.react";
-import { cardQrUrl, type CardDesign } from "@/lib/card-design";
-import { renderCard } from "@/lib/card-render";
+import { CARD_HEIGHT, CARD_WIDTH, cardQrUrl, type CardDesign } from "@/lib/card-design";
+import { CARD_MARGIN, CARD_PANEL_RADIUS, renderCard } from "@/lib/card-render";
 import { CARD_FONTS, ensureCardFont } from "./card-fonts";
 
 // Helpers shared by the card designer and the admin page, so a card always
@@ -165,4 +165,48 @@ export async function renderDesign(
   renderCard(front, "front", options);
   renderCard(back, "back", options);
   return { front, back };
+}
+
+// Cuts a rendered card down to the printable area: the plain white edge is
+// removed and the rounded corners stay transparent, so the PNG can go
+// straight to the printer without printing white on the card edge.
+export function cardPanelCanvas(source: HTMLCanvasElement): HTMLCanvasElement {
+  const w = CARD_WIDTH - CARD_MARGIN * 2;
+  const h = CARD_HEIGHT - CARD_MARGIN * 2;
+  const out = document.createElement("canvas");
+  out.width = w;
+  out.height = h;
+  const ctx = out.getContext("2d");
+  if (!ctx) return out;
+
+  ctx.beginPath();
+  ctx.roundRect(0, 0, w, h, CARD_PANEL_RADIUS);
+  ctx.clip();
+  ctx.drawImage(source, -CARD_MARGIN, -CARD_MARGIN);
+  return out;
+}
+
+export function downloadCardCanvas(source: HTMLCanvasElement | null, filename: string) {
+  if (!source) return;
+  cardPanelCanvas(source).toBlob((blob) => {
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }, "image/png");
+}
+
+// Saves the front, then the back a moment later (browsers can block two downloads at once)
+export function downloadCardPair(
+  front: HTMLCanvasElement | null,
+  back: HTMLCanvasElement | null,
+  username: string
+) {
+  downloadCardCanvas(front, `vibelink-card-${username}-front.png`);
+  setTimeout(() => downloadCardCanvas(back, `vibelink-card-${username}-back.png`), 500);
 }

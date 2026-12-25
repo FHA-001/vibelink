@@ -38,7 +38,7 @@ import {
 import { clearCardDraft, saveCardDraft } from "@/lib/card-draft";
 import { renderCard, userLogoRect, type LogoSource } from "@/lib/card-render";
 import { CARD_FONTS, ensureCardFont } from "./card-fonts";
-import { decodeImage, loadBrandLogo, logoToCanvas } from "./cards-assets";
+import { decodeImage, downloadCardCanvas, loadBrandLogo, logoToCanvas } from "./cards-assets";
 
 type Side = "front" | "back";
 type LogoPlacement = "front" | "both" | "back";
@@ -197,21 +197,6 @@ function ColourPicker({
       </div>
     </div>
   );
-}
-
-function downloadCanvas(canvas: HTMLCanvasElement | null, filename: string) {
-  if (!canvas) return;
-  canvas.toBlob((blob) => {
-    if (!blob) return;
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }, "image/png");
 }
 
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
@@ -997,7 +982,7 @@ export function CardDesigner({
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => downloadCanvas(frontRef.current, `vibelink-card-${username}-front.png`)}
+                  onClick={() => downloadCardCanvas(frontRef.current, `vibelink-card-${username}-front.png`)}
                 >
                   <Download aria-hidden="true" />
                   Front PNG
@@ -1005,7 +990,7 @@ export function CardDesigner({
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => downloadCanvas(backRef.current, `vibelink-card-${username}-back.png`)}
+                  onClick={() => downloadCardCanvas(backRef.current, `vibelink-card-${username}-back.png`)}
                 >
                   <Download aria-hidden="true" />
                   Back PNG

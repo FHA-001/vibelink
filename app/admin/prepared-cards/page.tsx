@@ -24,7 +24,7 @@ import {
 import { toast } from "@/components/ui/use-toast";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { fetchAdminJson, sendAdminJson } from "@/lib/auth";
-import { renderDesign } from "@/components/cards/cards-assets";
+import { downloadCardCanvas, renderDesign } from "@/components/cards/cards-assets";
 import { cardDesignFromRow, SITE_URL, type CardDesign } from "@/lib/card-design";
 import type { PreparedCard, PreparedCardStatus } from "@/lib/prepared-cards";
 
@@ -44,21 +44,6 @@ const STATUS_STYLES: Record<PreparedCardStatus, string> = {
   claimed: "border-green-600/30 bg-green-600/10 text-green-700",
   released: "border-border bg-muted text-muted-foreground",
 };
-
-function downloadCanvas(canvas: HTMLCanvasElement | null, filename: string) {
-  if (!canvas) return;
-  canvas.toBlob((blob) => {
-    if (!blob) return;
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }, "image/png");
-}
 
 export default function PreparedCardsPage() {
   const router = useRouter();
@@ -153,8 +138,11 @@ export default function PreparedCardsPage() {
       if (!res.ok || !res.data) throw new Error("load failed");
       const design: CardDesign = cardDesignFromRow(res.data.card.design);
       const { front, back } = await renderDesign(design, row.username);
-      downloadCanvas(front, `vibelink-prepared-${row.username}-front.png`);
-      downloadCanvas(back, `vibelink-prepared-${row.username}-back.png`);
+      downloadCardCanvas(front, `vibelink-prepared-${row.username}-front.png`);
+      setTimeout(
+        () => downloadCardCanvas(back, `vibelink-prepared-${row.username}-back.png`),
+        500
+      );
       toast({ title: "PNGs downloaded", description: `Front and back for @${row.username}` });
     } catch {
       toast({ title: "Could not render the card", variant: "destructive" });
