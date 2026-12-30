@@ -146,9 +146,9 @@ export const DELIVERY_AREA_MESSAGE =
 // before printing. TODO(Faisal): replace these placeholders with the
 // real account customers should pay into before checkout goes live.
 export const PAYMENT_BANK_DETAILS = {
-  bankName: "TODO - bank name",
-  accountName: "TODO - account name",
-  accountNumber: "TODO - account number",
+  bankName: "UBA",
+  accountName: "Faisal Ahmed Habib",
+  accountNumber: "2355518719",
 } as const;
 
 export const PAYMENT_RECEIPTS_BUCKET = "payment-receipts";
