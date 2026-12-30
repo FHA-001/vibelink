@@ -46,7 +46,7 @@ export function MyCardSection() {
           </h2>
         </div>
         <span className="rounded-full bg-primary/15 px-2.5 py-1 text-xs font-semibold text-gold">
-          Orders open soon
+          Order yours
         </span>
       </div>
 
@@ -77,8 +77,8 @@ export function MyCardSection() {
         <Link href="/cards/design" className={buttonVariants({ size: "lg" })}>
           {design ? "Edit design" : "Design your card"}
         </Link>
-        <Link href="/cards" className={buttonVariants({ variant: "outline", size: "lg" })}>
-          See options
+        <Link href="/checkout" className={buttonVariants({ variant: "outline", size: "lg" })}>
+          Order card
         </Link>
       </div>
     </section>

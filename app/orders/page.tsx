@@ -1,0 +1,169 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { AppHeader } from "@/components/app-header";
+import { BottomNav } from "@/components/bottom-nav";
+import { PaymentPanel, authToken } from "@/components/orders/payment-panel";
+import { formatNaira } from "@/lib/card-pricing";
+import {
+  PAYMENT_STATUS_LABELS,
+  type PaymentStatus,
+} from "@/lib/partner-orders";
+
+type Order = {
+  id: string;
+  reference: string;
+  total_ngn: number;
+  subtotal_ngn: number;
+  discount_ngn: number;
+  delivery_ngn: number;
+  payment_status: PaymentStatus;
+  payment_rejected_reason: string | null;
+  fulfilment_status: string;
+  referral_code: string | null;
+  created_at: string;
+};
+
+type OrderCard = {
+  id: string;
+  order_id: string;
+  tier: string;
+  display_name: string;
+  status: string;
+};
+
+export default function OrdersPage() {
+  const router = useRouter();
+  const [orders, setOrders] = useState<Order[] | null>(null);
+  const [cards, setCards] = useState<OrderCard[]>([]);
+  const [error, setError] = useState("");
+
+  const load = useCallback(async () => {
+    const token = await authToken();
+    if (!token) return null;
+    const res = await fetch("/api/orders", {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: "no-store",
+    });
+    if (!res.ok) return "error" as const;
+    return (await res.json()) as { orders: Order[]; cards: OrderCard[] };
+  }, []);
+
+  const refresh = useCallback(() => {
+    load().then((result) => {
+      if (result === null) router.push("/signin?next=/orders");
+      else if (result === "error") {
+        setError("Could not load your orders.");
+        setOrders([]);
+      } else {
+        setOrders(result.orders);
+        setCards(result.cards);
+      }
+    });
+  }, [load, router]);
+
+  useEffect(() => {
+    let cancelled = false;
+    load().then((result) => {
+      if (cancelled) return;
+      if (result === null) router.push("/signin?next=/orders");
+      else if (result === "error") {
+        setError("Could not load your orders.");
+        setOrders([]);
+      } else {
+        setOrders(result.orders);
+        setCards(result.cards);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [load, router]);
+
+  return (
+    <div className="page-canvas flex min-h-screen flex-col pb-24 md:pb-28">
+      <AppHeader />
+      <main id="main-content" className="flex-1 px-4 py-8 sm:px-6">
+        <div className="mx-auto max-w-2xl space-y-6">
+          <div className="flex items-center justify-between gap-4">
+            <h1 className="font-heading text-2xl font-semibold text-navy">My orders</h1>
+            <Link href="/checkout" className="font-semibold text-gold">
+              New order
+            </Link>
+          </div>
+
+          {orders === null ? (
+            <p className="text-sm text-muted-foreground">Loading your orders...</p>
+          ) : orders.length === 0 ? (
+            <div className="rounded-2xl border border-border bg-card p-4">
+              <p className="text-sm text-muted-foreground">
+                {error || "No orders yet. Design your card, then order it here."}
+              </p>
+              <Link href="/checkout" className="mt-3 inline-block font-semibold text-gold">
+                Go to checkout
+              </Link>
+            </div>
+          ) : (
+            orders.map((order) => (
+              <section
+                key={order.id}
+                className="space-y-3 rounded-2xl border border-border bg-card p-4"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <h2 className="font-heading text-lg font-semibold text-navy">
+                      {order.reference}
+                    </h2>
+                    <p className="text-sm text-muted-foreground">
+                      {new Date(order.created_at).toLocaleDateString("en-NG", {
+                        day: "numeric", month: "short", year: "numeric",
+                      })}
+                      {order.referral_code ? ` - code ${order.referral_code}` : ""}
+                    </p>
+                  </div>
+                  <p className="text-lg font-semibold">{formatNaira(order.total_ngn)}</p>
+                </div>
+                <p className="text-sm">
+                  <span className="font-medium">Payment:</span>{" "}
+                  {PAYMENT_STATUS_LABELS[order.payment_status] ?? order.payment_status}
+                </p>
+                <p className="text-sm">
+                  <span className="font-medium">Delivery:</span>{" "}
+                  {order.fulfilment_status}
+                </p>
+                {order.payment_status === "rejected" && order.payment_rejected_reason && (
+                  <p className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">
+                    {order.payment_rejected_reason}
+                  </p>
+                )}
+                <ul className="space-y-1 text-sm text-muted-foreground">
+                  {cards
+                    .filter((c) => c.order_id === order.id)
+                    .map((card) => (
+                      <li key={card.id} className="flex justify-between gap-4">
+                        <span>
+                          {card.display_name} ({card.tier})
+                        </span>
+                        <span>{card.status}</span>
+                      </li>
+                    ))}
+                </ul>
+                {["awaiting_receipt", "rejected"].includes(order.payment_status) && (
+                  <PaymentPanel
+                    orderId={order.id}
+                    reference={order.reference}
+                    totalNgn={order.total_ngn}
+                    onUploaded={refresh}
+                  />
+                )}
+              </section>
+            ))
+          )}
+        </div>
+      </main>
+      <BottomNav />
+    </div>
+  );
+}

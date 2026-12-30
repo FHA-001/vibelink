@@ -3,7 +3,7 @@
 export const CARD_PRICES = {
   essential: 9500,
   premium: 13500,
-  team: 8500, // per card, from 5 cards
+  team: 10000, // per card, from 5 cards, logo included
 } as const;
 
 export function formatNaira(amount: number): string {

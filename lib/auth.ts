@@ -1675,7 +1675,7 @@ export async function sendAdminJson(
   path: string,
   method: 'PATCH' | 'POST' | 'DELETE',
   body: unknown
-): Promise<{ ok: boolean; status: number }> {
+): Promise<{ ok: boolean; status: number; data?: unknown }> {
   if (!path.startsWith('/api/admin/')) return { ok: false, status: 400 };
   try {
     const supabase = createClient();
@@ -1692,7 +1692,8 @@ export async function sendAdminJson(
       body: JSON.stringify(body),
       cache: 'no-store',
     });
-    return { ok: res.ok, status: res.status };
+    const responseData = await res.json().catch(() => undefined);
+    return { ok: res.ok, status: res.status, data: responseData };
   } catch {
     return { ok: false, status: 0 };
   }
