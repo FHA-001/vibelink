@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { Check, Copy, Landmark, ShieldCheck } from "lucide-react";
+import { Check, Copy, CreditCard, Landmark, ShieldCheck } from "lucide-react";
 import { ConfirmButton } from "@/components/motion/confirm-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -86,6 +86,38 @@ export function PaymentPanel({
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [justUploaded, setJustUploaded] = useState(false);
+  const [paystackBusy, setPaystackBusy] = useState(false);
+  const paystackEnabled = Boolean(
+    process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY?.trim(),
+  );
+
+  async function payWithPaystack() {
+    setPaystackBusy(true);
+    try {
+      const token = await authToken();
+      if (!token) throw new Error("Please sign in again");
+      const res = await fetch(`/api/orders/${orderId}/paystack`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        authorizationUrl?: string;
+        error?: string;
+      };
+      if (!res.ok || !json.authorizationUrl) {
+        throw new Error(json.error ?? "Could not start Paystack payment");
+      }
+      // Hand off to Paystack's secure page; we verify on return.
+      window.location.href = json.authorizationUrl;
+    } catch (err) {
+      toast({
+        title: "Paystack unavailable",
+        description:
+          err instanceof Error ? err.message : "Please use bank transfer below",
+      });
+      setPaystackBusy(false);
+    }
+  }
 
   async function upload() {
     if (!file) {
@@ -126,6 +158,38 @@ export function PaymentPanel({
 
   return (
     <div className="space-y-4 text-left">
+      {paystackEnabled && (
+        <section
+          aria-label="Pay with Paystack"
+          className="rounded-[1.75rem] border border-border bg-card p-5 shadow-sm"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              <h3 className="flex items-center gap-2 font-heading text-base font-semibold text-navy-ink">
+                <CreditCard className="size-5 text-[#1d6f66]" /> Pay online
+              </h3>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Card, transfer or USSD via Paystack - confirmed instantly,
+                no receipt upload needed.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={payWithPaystack}
+              disabled={paystackBusy}
+              className="min-h-11 shrink-0 rounded-full bg-[#1d6f66] px-5 text-sm font-semibold text-white shadow-lg transition-all hover:bg-[#175c54] active:scale-95 disabled:opacity-60"
+            >
+              {paystackBusy
+                ? "Opening Paystack..."
+                : `Pay ${formatNaira(totalNgn)} with Paystack`}
+            </button>
+          </div>
+          <p className="mt-3 text-xs text-muted-foreground">
+            Or pay by bank transfer below and upload your receipt.
+          </p>
+        </section>
+      )}
+
       {/* Executive bank card */}
       <section
         aria-label="Bank transfer details"

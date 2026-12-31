@@ -292,8 +292,9 @@ export default function CheckoutPage() {
                     Order {placed.reference} placed
                   </h2>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    Transfer {formatNaira(placed.total_ngn)} using {placed.reference} as
-                    the narration, then upload your receipt below.
+                    Pay {formatNaira(placed.total_ngn)} online with Paystack, or
+                    transfer using {placed.reference} as the narration and upload
+                    your receipt below.
                   </p>
                 </div>
               </div>

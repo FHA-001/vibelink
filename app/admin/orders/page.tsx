@@ -30,6 +30,8 @@ type Order = {
   delivery_ngn: number;
   total_ngn: number;
   payment_status: PaymentStatus;
+  payment_method?: string | null;
+  payment_reference?: string | null;
   receipt_url: string | null;
   receipt_uploaded_at: string | null;
   fulfilment_status: string;
@@ -146,6 +148,14 @@ export default function AdminOrdersPage() {
                 <div className="text-right text-sm">
                   <p className="font-medium">
                     {PAYMENT_STATUS_LABELS[order.payment_status] ?? order.payment_status}
+                  </p>
+                  <p className="text-muted-foreground">
+                    {order.payment_method === "paystack" ||
+                    (!order.payment_method && order.payment_reference)
+                      ? "Paid via Paystack"
+                      : order.receipt_url
+                        ? "Bank transfer"
+                        : "Payment pending"}
                   </p>
                   <p className="text-muted-foreground">{order.fulfilment_status}</p>
                 </div>

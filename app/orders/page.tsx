@@ -7,6 +7,7 @@ import { Navigation } from "@/components/navigation";
 import { Footer } from "@/components/footer";
 import { BottomNav } from "@/components/bottom-nav";
 import { PaymentPanel, authToken } from "@/components/orders/payment-panel";
+import { toast } from "@/components/ui/use-toast";
 import { PageIn, Stagger, StaggerItem } from "@/components/motion";
 import { EmptyState } from "@/components/empty-state";
 import { PackageOpen } from "lucide-react";
@@ -67,6 +68,40 @@ export default function OrdersPage() {
       }
     });
   }, [load, router]);
+
+  // Returning from Paystack: verify server-side, then reload orders.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const reference = params.get("reference") ?? params.get("trxref");
+    if (params.get("paystack") !== "return" || !reference) return;
+    window.history.replaceState(null, "", "/orders");
+    (async () => {
+      const token = await authToken();
+      if (!token) return;
+      const res = await fetch("/api/paystack/verify", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ reference }),
+      });
+      if (res.ok) {
+        toast({
+          title: "Payment confirmed",
+          description: "Thank you - your order is confirmed and queued for printing.",
+        });
+      } else {
+        toast({
+          title: "Payment not confirmed yet",
+          description:
+            "If you completed payment, give it a moment and refresh. The webhook may still confirm it.",
+        });
+      }
+      refresh();
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
