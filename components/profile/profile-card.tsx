@@ -223,7 +223,7 @@ export function ProfileCard({
             <div className="text-center">
               <p
                 className={cn(
-                  "font-heading font-semibold text-navy",
+                  "font-heading font-semibold text-navy-ink",
                   compact ? "text-base" : "text-lg"
                 )}
               >
@@ -252,7 +252,7 @@ export function ProfileCard({
           {/* Interests */}
           {shownInterests.length > 0 && (
             <div>
-              <h2 className={cn("font-semibold text-navy", compact ? "mb-2 text-xs" : "mb-3 text-sm")}>
+              <h2 className={cn("font-semibold text-navy-ink", compact ? "mb-2 text-xs" : "mb-3 text-sm")}>
                 Interests
               </h2>
               <ProfileTags tags={shownInterests} variant="primary" />

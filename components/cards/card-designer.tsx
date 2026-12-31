@@ -26,6 +26,8 @@ import {
   LAYOUT_LABELS,
   LOGO_MAX_CHARS,
   TEXT_LIMITS,
+  TEXT_SCALE_MAX,
+  TEXT_SCALE_MIN,
   TIER_LABELS,
   cardQrUrl,
   coerceToTier,
@@ -85,7 +87,9 @@ async function fileToLogoData(file: File): Promise<string> {
 
   const decoded = await decodeImage(file);
   try {
-    for (const max of [500, 360, 260]) {
+    // 640px keeps the logo crisp even at its largest size on the card (506px
+    // wide); the smaller sizes are only fallbacks for very detailed pictures
+    for (const max of [640, 500, 360, 260]) {
       const scale = Math.min(1, max / Math.max(decoded.width, decoded.height));
       const w = Math.max(1, Math.round(decoded.width * scale));
       const h = Math.max(1, Math.round(decoded.height * scale));
@@ -94,6 +98,8 @@ async function fileToLogoData(file: File): Promise<string> {
       canvas.height = h;
       const ctx = canvas.getContext("2d");
       if (!ctx) throw new Error("We could not process that image.");
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
       ctx.drawImage(decoded.source, 0, 0, w, h);
       const data = canvas.toDataURL("image/png");
       if (data.length <= LOGO_MAX_CHARS) return data;
@@ -124,8 +130,8 @@ function Choice({
       className={cn(
         "rounded-xl border px-3.5 py-2 text-sm font-medium transition-colors",
         selected
-          ? "border-primary bg-primary/15 text-navy"
-          : "border-border text-muted-foreground hover:text-navy"
+          ? "border-primary bg-primary/15 text-navy-ink"
+          : "border-border text-muted-foreground hover:text-navy-ink"
       )}
     >
       {children}
@@ -340,6 +346,7 @@ export function CardDesigner({
               title: design.title,
               company: design.company,
               showCompany: design.showCompany,
+              textScale: design.textScale,
             }
           : { ...design, tier: "premium" }
       );
@@ -639,7 +646,7 @@ export function CardDesigner({
                     {selected && <Check className="size-4" />}
                   </span>
                 </span>
-                <span className="mt-1 block font-heading text-2xl font-semibold text-navy">
+                <span className="mt-1 block font-heading text-2xl font-semibold text-navy-ink">
                   {formatNaira(CARD_PRICES[tier])}
                   <span className="ml-2 text-sm font-normal text-muted-foreground">per card</span>
                 </span>
@@ -672,7 +679,7 @@ export function CardDesigner({
           </div>
 
           <div className={cn(side === "front" ? "block" : "hidden", "lg:block")}>
-            <p className="mb-2 hidden text-sm font-semibold text-navy lg:block">Front</p>
+            <p className="mb-2 hidden text-sm font-semibold text-navy-ink lg:block">Front</p>
             <Tilt maxDeg={4}>
             <div ref={frontWrapRef} className="relative">
               <canvas
@@ -693,7 +700,7 @@ export function CardDesigner({
           </div>
 
           <div className={cn(side === "back" ? "block" : "hidden", "lg:mt-5 lg:block")}>
-            <p className="mb-2 hidden text-sm font-semibold text-navy lg:block">Back</p>
+            <p className="mb-2 hidden text-sm font-semibold text-navy-ink lg:block">Back</p>
             <Tilt maxDeg={4}>
             <div ref={backWrapRef} className="relative">
               <canvas
@@ -938,6 +945,33 @@ export function CardDesigner({
               />
               Show the company or school on the card
             </label>
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-3">
+                <Label htmlFor="card-text-size">Text size</Label>
+                <span className="text-sm text-muted-foreground">
+                  {Math.round(design.textScale * 100)}%
+                </span>
+              </div>
+              <input
+                id="card-text-size"
+                type="range"
+                min={TEXT_SCALE_MIN}
+                max={TEXT_SCALE_MAX}
+                step={0.05}
+                value={design.textScale}
+                aria-label="Text size for your name, title and company"
+                onChange={(e) => update("textScale", Number(e.target.value))}
+                className="w-full accent-primary"
+              />
+              <div className="flex justify-between text-xs text-muted-foreground" aria-hidden="true">
+                <span>Smaller</span>
+                <span>Bigger</span>
+              </div>
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                Makes your name, title and company bigger or smaller on the front of the card.
+              </p>
+            </div>
           </section>
 
           {/* Price and save */}
@@ -950,10 +984,10 @@ export function CardDesigner({
             </h2>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <p className="text-sm text-muted-foreground">
-                Your card: <span className="font-semibold text-navy">{TIER_LABELS[design.tier]}</span>
+                Your card: <span className="font-semibold text-navy-ink">{TIER_LABELS[design.tier]}</span>
               </p>
               {!hidePricing && (
-                <p className="font-heading text-2xl font-semibold text-navy">
+                <p className="font-heading text-2xl font-semibold text-navy-ink">
                   {formatNaira(CARD_PRICES[design.tier])}
                   <span className="ml-2 text-sm font-normal text-muted-foreground">per card</span>
                 </p>

@@ -178,8 +178,8 @@ export default function AdminReportsPage() {
             aria-pressed={statusFilter === f.value}
             className={`rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${
               statusFilter === f.value
-                ? "border-primary bg-primary/15 text-navy"
-                : "border-border text-muted-foreground hover:text-navy"
+                ? "border-primary bg-primary/15 text-navy-ink"
+                : "border-border text-muted-foreground hover:text-navy-ink"
             }`}
           >
             {f.label} ({counts[f.value] ?? 0})
@@ -214,7 +214,7 @@ export default function AdminReportsPage() {
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="flex flex-wrap items-center gap-2 text-sm">
-                    <span className="inline-flex rounded-full border border-primary/40 bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-navy">
+                    <span className="inline-flex rounded-full border border-primary/40 bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-navy-ink">
                       {REASONS[r.reason] ?? r.reason}
                     </span>
                     <span className="text-muted-foreground">

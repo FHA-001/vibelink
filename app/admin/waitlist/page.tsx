@@ -197,8 +197,8 @@ export default function AdminWaitlistPage() {
             aria-pressed={product === f.key}
             className={`rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${
               product === f.key
-                ? "border-primary bg-primary/15 text-navy"
-                : "border-border text-muted-foreground hover:text-navy"
+                ? "border-primary bg-primary/15 text-navy-ink"
+                : "border-border text-muted-foreground hover:text-navy-ink"
             }`}
           >
             {f.label} ({counts[f.key]})
@@ -316,7 +316,7 @@ export default function AdminWaitlistPage() {
                   {editingId === r.id && (
                     <tr className="border-b border-border bg-muted/40">
                       <td colSpan={7} className="px-4 py-4">
-                        <label htmlFor={`note-${r.id}`} className="text-xs font-semibold text-navy">
+                        <label htmlFor={`note-${r.id}`} className="text-xs font-semibold text-navy-ink">
                           Internal note (only you can see this)
                         </label>
                         <Textarea

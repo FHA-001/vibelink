@@ -198,7 +198,7 @@ function VerifyEmailContent() {
                             initial={reduceMotion ? false : { opacity: 0, y: 10 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: reduceMotion ? 0 : i * 0.06, duration: 0.35 }}
-                            className={`h-14 w-11 rounded-2xl border text-center text-2xl font-semibold text-navy shadow-[inset_0_1px_0_rgb(255_255_255/0.65),0_8px_20px_-10px_rgb(24_45_58/0.45)] backdrop-blur-xl transition-colors placeholder:text-navy/25 focus:outline-none focus:ring-2 focus:ring-[#C9A227]/70 disabled:opacity-60 sm:w-12 dark:text-ivory dark:placeholder:text-ivory/25 ${
+                            className={`h-14 w-11 rounded-2xl border text-center text-2xl font-semibold text-navy-ink shadow-[inset_0_1px_0_rgb(255_255_255/0.65),0_8px_20px_-10px_rgb(24_45_58/0.45)] backdrop-blur-xl transition-colors placeholder:text-navy-ink/40 focus:outline-none focus:ring-2 focus:ring-[#C9A227]/70 disabled:opacity-60 sm:w-12 ${
                               code[i]
                                 ? "border-[#2A9D8F]/50 bg-[#2A9D8F]/15 dark:bg-[#2A9D8F]/20"
                                 : "border-white/60 bg-white/40 dark:border-white/20 dark:bg-white/10"

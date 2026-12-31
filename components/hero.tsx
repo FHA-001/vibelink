@@ -163,7 +163,7 @@ export function Hero() {
         <div className="text-center lg:text-left">
           <motion.h1
             {...rise(0.05)}
-            className="font-heading text-[2.5rem] font-semibold leading-[1.05] tracking-tight text-navy sm:text-6xl lg:text-[4.25rem]"
+            className="font-heading text-[2.5rem] font-semibold leading-[1.05] tracking-tight text-navy-ink sm:text-6xl lg:text-[4.25rem]"
           >
             Your identity.
             <br />

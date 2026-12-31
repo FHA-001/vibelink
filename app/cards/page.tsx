@@ -200,7 +200,7 @@ export default function CardsPage() {
                     </div>
                     <p className="mt-2 text-sm text-muted-foreground">{tier.blurb}</p>
                     <p className="mt-6 flex flex-wrap items-baseline gap-x-2">
-                      <span className="font-heading text-4xl font-semibold text-navy">{tier.price}</span>
+                      <span className="font-heading text-4xl font-semibold text-navy-ink">{tier.price}</span>
                       <span className="text-sm text-muted-foreground">{tier.note}</span>
                     </p>
                     <ul className="mt-6 flex-1 space-y-3">
@@ -287,7 +287,7 @@ export default function CardsPage() {
             <div className="mt-8 divide-y divide-border rounded-2xl border border-border bg-card">
               {FAQ.map((item) => (
                 <details key={item.q} className="group p-5">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium text-navy">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium text-navy-ink">
                     {item.q}
                     <span
                       aria-hidden="true"
@@ -304,7 +304,7 @@ export default function CardsPage() {
               Something else?{" "}
               <Link
                 href="/contact"
-                className="font-semibold text-gold underline underline-offset-4 transition-colors hover:text-navy"
+                className="font-semibold text-gold underline underline-offset-4 transition-colors hover:text-navy-ink"
               >
                 Contact us
               </Link>

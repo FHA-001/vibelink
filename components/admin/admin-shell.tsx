@@ -55,7 +55,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               <ShieldCheck className="h-5 w-5" />
             </span>
             <div>
-              <p className="font-heading text-lg leading-tight font-semibold text-navy">
+              <p className="font-heading text-lg leading-tight font-semibold text-navy-ink">
                 Admin console
               </p>
               <p className="text-xs text-muted-foreground">
@@ -66,7 +66,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
           <nav
             aria-label="Admin sections"
-            className="mb-8 flex gap-1.5 overflow-x-auto rounded-3xl border border-white/50 bg-white/45 p-2 shadow-lg shadow-[#182D3A]/10 backdrop-blur-xl dark:border-white/10 dark:bg-white/5"
+            className="mb-8 flex gap-1.5 overflow-x-auto rounded-3xl border border-white/50 bg-white/45 p-2 shadow-lg shadow-[#182D3A]/10 backdrop-blur-xl dark:border-white/15 dark:bg-white/5"
           >
             {tabs.map((tab) => {
               const active =
@@ -83,8 +83,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                     "flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-medium whitespace-nowrap",
                     "transition-[color,background-color,box-shadow,transform] duration-200 motion-reduce:transition-none",
                     active
-                      ? "bg-gradient-to-r from-[#182D3A] via-[#1E7A63] to-[#39A98D] text-white shadow-md shadow-[#1E7A63]/30 ring-1 ring-[#C9A52B]/60"
-                      : "text-muted-foreground hover:bg-white/70 hover:text-navy motion-safe:hover:-translate-y-px dark:hover:bg-white/10"
+                      ? "bg-gradient-to-r from-[#182D3A] via-[#1E7A63] to-[#257A66] text-white shadow-md shadow-[#1E7A63]/30 ring-1 ring-[#C9A52B]/60"
+                      : "text-muted-foreground hover:bg-white/70 hover:text-navy-ink motion-safe:hover:-translate-y-px dark:hover:bg-white/10"
                   )}
                 >
                   <Icon aria-hidden="true" className="h-4 w-4" />

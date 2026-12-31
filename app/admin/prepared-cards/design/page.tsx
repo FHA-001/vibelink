@@ -174,7 +174,7 @@ function PreparedCardDesign() {
     <AdminShell>
       <Link
         href="/admin/prepared-cards"
-        className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-navy"
+        className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-navy-ink"
       >
         <ArrowLeft className="size-4" aria-hidden="true" />
         Back to prepared cards

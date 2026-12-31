@@ -49,6 +49,7 @@
   --color-gold: var(--gold-ink);
   --color-teal-ink: var(--teal-ink);
   --color-navy: var(--navy);
+  --color-navy-ink: var(--navy-ink);
   --color-ivory: var(--ivory);
   --color-success: var(--success);
 }
@@ -89,6 +90,11 @@
   /* Signature Premium Brand Colors */
   --navy: #182D3A;
   --ivory: #F8F7F3;
+  /* Adaptive heading/body ink: navy on light surfaces, ivory on dark ones.
+     Use text-navy-ink on adaptive surfaces; keep text-navy only where the
+     surface is always light (white card, gold/teal gradient, ivory button). */
+  --navy-ink: #182D3A;
+  color-scheme: light;
   /* Deeper tones of the brand gold and teal for text on light surfaces (WCAG AA). */
   --gold-ink: #7A5F08;
   --teal-ink: #1E7A63;
@@ -135,6 +141,8 @@
 }
 
 .dark {
+  --navy-ink: #F8F7F3;
+  color-scheme: dark;
   --gold-ink: #E0BC45;
   --teal-ink: #5CCBAE;
   --success: #5CCBAE;
@@ -149,13 +157,15 @@
   --secondary: #39A98D;
   --secondary-foreground: #182D3A;
   --muted: #2A4A5A;
-  --muted-foreground: #94A3B8;
+  /* #A8B8C8: 7.0:1 on background, 5.9:1 on card, 4.65:1 on muted surface (AA small text everywhere). */
+  --muted-foreground: #A8B8C8;
   --accent: #C9A52B;
-  --accent-foreground: #FFFFFF;
-  --destructive: #DC2626;
+  --accent-foreground: #182D3A;
+  /* Lightened for text on navy (5.2:1 on background); solid fills pair with navy text in dark. */
+  --destructive: #F87171;
   --destructive-foreground: #FFFFFF;
-  --border: #2A4A5A;
-  --input: #2A4A5A;
+  --border: #33566A;
+  --input: #3A5F73;
   --ring: #C9A52B;
   --chart-1: #C9A52B;
   --chart-2: #39A98D;
@@ -168,7 +178,7 @@
   --sidebar-primary-foreground: #FFFFFF;
   --sidebar-accent: #2A4A5A;
   --sidebar-accent-foreground: #F8F7F3;
-  --sidebar-border: #2A4A5A;
+  --sidebar-border: #33566A;
   --sidebar-ring: #C9A52B;
 }
 
@@ -189,7 +199,7 @@
     -webkit-font-smoothing: antialiased;
   }
   h1, h2, h3, h4, h5, h6 {
-    @apply font-heading text-navy dark:text-ivory;
+    @apply font-heading text-navy-ink;
     letter-spacing: -0.02em;
     text-wrap: balance;
   }
@@ -199,6 +209,10 @@
   ::selection {
     background: rgb(201 165 43 / 0.28);
     color: var(--navy);
+  }
+  .dark ::selection {
+    background: rgb(201 165 43 / 0.45);
+    color: var(--ivory);
   }
   :focus-visible {
     outline: 2px solid var(--gold-ink);
@@ -237,6 +251,10 @@
     background-size: 200% 100%;
     animation: var(--animate-shimmer);
     border-radius: 0.75rem;
+  }
+  .dark .skeleton {
+    background: linear-gradient(90deg, var(--muted) 25%, rgb(255 255 255 / 0.14) 50%, var(--muted) 75%);
+    background-size: 200% 100%;
   }
 
   /* Subtle paper grain for the navy card surface. */
@@ -281,11 +299,4 @@
     scroll-behavior: auto !important;
   }
   .lift:hover { transform: none; }
-}
-/* Dark mode: text set to the brand navy would vanish on a navy background, so show it as ivory. */
-@layer utilities {
-  :where(.dark) .text-navy,
-  :where(.dark) .hover\:text-navy:hover {
-    color: var(--ivory);
-  }
 }

@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
+import { sendPush } from "@/lib/notify";
 import {
   EMAIL_RE,
   optionalText,
@@ -299,6 +300,20 @@ export async function POST(request: Request) {
     await supabase.from("orders").delete().eq("id", order.id);
     return NextResponse.json({ error: "Could not create your order" }, { status: 500 });
   }
+
+  // Alert admins after the response; never block or fail the order.
+  after(async () => {
+    try {
+      await sendPush({
+        title: "New order placed",
+        body: "A new card order was placed. Tap to view.",
+        url: "/admin/orders",
+        tag: "new-order",
+      });
+    } catch {
+      // sendPush already swallows errors; this is belt and braces.
+    }
+  });
 
   return NextResponse.json(
     { order },

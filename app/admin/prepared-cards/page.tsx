@@ -40,7 +40,7 @@ const STATUS_LABELS: Record<PreparedCardStatus, string> = {
 };
 
 const STATUS_STYLES: Record<PreparedCardStatus, string> = {
-  prepared: "border-primary/40 bg-primary/10 text-navy",
+  prepared: "border-primary/40 bg-primary/10 text-navy-ink",
   claimed: "border-green-600/30 bg-green-600/10 text-green-700",
   released: "border-border bg-muted text-muted-foreground",
 };
@@ -184,8 +184,8 @@ export default function PreparedCardsPage() {
               onClick={() => setFilter(value)}
               className={`rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors ${
                 filter === value
-                  ? "border-primary bg-primary/15 text-navy"
-                  : "border-border text-muted-foreground hover:text-navy"
+                  ? "border-primary bg-primary/15 text-navy-ink"
+                  : "border-border text-muted-foreground hover:text-navy-ink"
               }`}
             >
               {value === "all" ? "All" : STATUS_LABELS[value]}
@@ -214,7 +214,7 @@ export default function PreparedCardsPage() {
         </div>
       ) : visible.length === 0 ? (
         <div className="mt-8 rounded-2xl border border-dashed border-border p-10 text-center">
-          <p className="font-medium text-navy">No prepared cards yet</p>
+          <p className="font-medium text-navy-ink">No prepared cards yet</p>
           <p className="mt-1 text-sm text-muted-foreground">
             Press New prepared card to design one for someone who has not signed up.
           </p>
@@ -229,7 +229,7 @@ export default function PreparedCardsPage() {
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-heading text-lg font-semibold text-navy">
+                    <span className="font-heading text-lg font-semibold text-navy-ink">
                       @{row.username}
                     </span>
                     <span

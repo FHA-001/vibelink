@@ -416,11 +416,11 @@ export default function AdminPartnersPage() {
                     {openAppId === a.id && (
                       <tr className="border-b border-border bg-muted/40">
                         <td colSpan={5} className="px-4 py-4">
-                          <p className="text-xs font-semibold text-navy">How they will promote</p>
+                          <p className="text-xs font-semibold text-navy-ink">How they will promote</p>
                           <p className="mt-1 whitespace-pre-wrap">{a.promotion_method}</p>
                           {a.social_links && (
                             <>
-                              <p className="mt-3 text-xs font-semibold text-navy">Social links</p>
+                              <p className="mt-3 text-xs font-semibold text-navy-ink">Social links</p>
                               <p className="mt-1 whitespace-pre-wrap break-all">{a.social_links}</p>
                             </>
                           )}

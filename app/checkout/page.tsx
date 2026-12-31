@@ -252,7 +252,7 @@ export default function CheckoutPage() {
       <main id="main-content" className="flex-1 px-4 pb-16 pt-24 sm:px-6 sm:pt-28">
         <PageIn className="mx-auto max-w-2xl space-y-6">
           <div>
-            <h1 className="font-heading text-2xl font-semibold text-navy">Checkout</h1>
+            <h1 className="font-heading text-2xl font-semibold text-navy-ink">Checkout</h1>
             <p className="mt-1 text-sm text-muted-foreground">
               Delivery within {DELIVERY_AREA_LABEL} only, flat {formatNaira(DELIVERY_FEE_NGN)}.
               Payment is by bank transfer - upload your receipt after ordering.
@@ -288,7 +288,7 @@ export default function CheckoutPage() {
                   <ConfettiLite key={placed.id} />
                 </span>
                 <div>
-                  <h2 className="font-heading text-lg font-semibold text-navy">
+                  <h2 className="font-heading text-lg font-semibold text-navy-ink">
                     Order {placed.reference} placed
                   </h2>
                   <p className="mt-1 text-sm text-muted-foreground">
@@ -310,7 +310,7 @@ export default function CheckoutPage() {
           ) : (
             <>
               <section className="space-y-4 rounded-2xl border border-border bg-card p-4">
-                <h2 className="font-heading text-lg font-semibold text-navy">Your card</h2>
+                <h2 className="font-heading text-lg font-semibold text-navy-ink">Your card</h2>
                 <p className="text-sm text-muted-foreground">
                   Saved design: {TIER_LABELS[design.tier]} - {design.displayName || "no name yet"}
                 </p>
@@ -327,7 +327,7 @@ export default function CheckoutPage() {
                           tier === t ? "border-primary bg-primary/10" : "border-border hover:border-primary/50"
                         } ${disabled ? "opacity-40" : ""}`}
                       >
-                        <span className="font-semibold text-navy">{TIER_LABEL[t]}</span>
+                        <span className="font-semibold text-navy-ink">{TIER_LABEL[t]}</span>
                         <span className="block text-muted-foreground">
                           {formatNaira(CARD_PRICES[t])} per card
                           {t === "team" ? `, min ${TEAM_MIN_CARDS}` : ""}
@@ -344,7 +344,7 @@ export default function CheckoutPage() {
                       aria-label="One fewer card"
                       onClick={() => stepQuantity(-1)}
                       disabled={(Number(quantityText) || quantity) <= quantityMin}
-                      className="flex min-h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-input bg-card text-navy transition-colors hover:border-primary/60 disabled:opacity-40"
+                      className="flex min-h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-input bg-card text-navy-ink transition-colors hover:border-primary/60 disabled:opacity-40"
                     >
                       <Minus className="size-4" />
                     </button>
@@ -366,7 +366,7 @@ export default function CheckoutPage() {
                       aria-label="One more card"
                       onClick={() => stepQuantity(1)}
                       disabled={(Number(quantityText) || quantity) >= quantityMax}
-                      className="flex min-h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-input bg-card text-navy transition-colors hover:border-primary/60 disabled:opacity-40"
+                      className="flex min-h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-input bg-card text-navy-ink transition-colors hover:border-primary/60 disabled:opacity-40"
                     >
                       <Plus className="size-4" />
                     </button>
@@ -410,7 +410,7 @@ export default function CheckoutPage() {
               </section>
 
               <section className="space-y-4 rounded-2xl border border-border bg-card p-4">
-                <h2 className="font-heading text-lg font-semibold text-navy">Delivery</h2>
+                <h2 className="font-heading text-lg font-semibold text-navy-ink">Delivery</h2>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="space-y-2">
                     <Label htmlFor="contactName">Full name</Label>
@@ -440,7 +440,7 @@ export default function CheckoutPage() {
               </section>
 
               <section className="space-y-4 rounded-2xl border border-border bg-card p-4">
-                <h2 className="font-heading text-lg font-semibold text-navy">Referral code</h2>
+                <h2 className="font-heading text-lg font-semibold text-navy-ink">Referral code</h2>
                 <div className="flex gap-2">
                   <Input
                     aria-label="Referral code"

@@ -210,7 +210,7 @@ export function ShareFanOut({
             setOpen((v) => !v);
           }}
           whileTap={reduce ? undefined : { scale: 0.92 }}
-          className="flex size-10 items-center justify-center rounded-xl text-navy transition-colors hover:bg-muted"
+          className="flex size-10 items-center justify-center rounded-xl text-navy-ink transition-colors hover:bg-muted"
         >
           <motion.span
             aria-hidden="true"

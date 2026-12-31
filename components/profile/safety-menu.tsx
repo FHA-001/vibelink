@@ -24,7 +24,7 @@ export function SafetyMenu({ onBlock, onReport, isBlocked, onUnblock, onDark = f
         className={
           onDark
             ? "flex size-9 items-center justify-center rounded-lg text-ivory/80 transition-colors hover:bg-white/10 hover:text-ivory"
-            : "flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-navy"
+            : "flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-navy-ink"
         }
         aria-label="More options"
       >

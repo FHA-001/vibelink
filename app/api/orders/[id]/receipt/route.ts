@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
+import { sendPush } from "@/lib/notify";
 import { UUID_RE, requireUser } from "@/lib/orders-server";
 import {
   PAYMENT_RECEIPTS_BUCKET,
@@ -105,6 +106,20 @@ export async function POST(
       .from(PAYMENT_RECEIPTS_BUCKET)
       .remove([order.receipt_path as string]);
   }
+
+  // Alert admins after the response; never block or fail the upload.
+  after(async () => {
+    try {
+      await sendPush({
+        title: "Receipt uploaded",
+        body: "A payment receipt was uploaded. Tap to view.",
+        url: "/admin/orders",
+        tag: "receipt-uploaded",
+      });
+    } catch {
+      // sendPush already swallows errors; this is belt and braces.
+    }
+  });
 
   return NextResponse.json(
     { order: updated },

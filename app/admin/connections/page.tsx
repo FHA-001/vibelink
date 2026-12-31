@@ -38,7 +38,7 @@ function StatCard({ label, value, hint }: { label: string; value: string | numbe
   return (
     <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
       <p className="text-xs font-medium text-muted-foreground">{label}</p>
-      <p className="mt-1 font-heading text-3xl font-semibold text-navy">{value}</p>
+      <p className="mt-1 font-heading text-3xl font-semibold text-navy-ink">{value}</p>
       {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
     </div>
   );
@@ -49,7 +49,7 @@ function PersonLink({ person }: { person: Person }) {
   if (!person.username) return <span>{label}</span>;
   return (
     <span>
-      <span className="font-medium text-navy">{person.name || `@${person.username}`}</span>{" "}
+      <span className="font-medium text-navy-ink">{person.name || `@${person.username}`}</span>{" "}
       <Link
         href={`/u/${person.username}`}
         className="text-xs text-gold underline underline-offset-4"
@@ -191,7 +191,7 @@ export default function AdminConnectionsPage() {
                   </span>
                   <PersonLink person={member} />
                 </span>
-                <span className="text-sm font-semibold text-navy">{member.count}</span>
+                <span className="text-sm font-semibold text-navy-ink">{member.count}</span>
               </li>
             ))}
           </ol>

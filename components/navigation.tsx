@@ -184,8 +184,8 @@ export function Navigation() {
               className={cn(
                 "group relative rounded-lg px-3 py-2 text-sm font-medium transition-colors",
                 isActive(link.href)
-                  ? "text-navy"
-                  : "text-muted-foreground hover:text-navy"
+                  ? "text-navy-ink"
+                  : "text-muted-foreground hover:text-navy-ink"
               )}
             >
               {link.name}
@@ -221,7 +221,7 @@ export function Navigation() {
                     aria-haspopup="menu"
                     aria-expanded={isUserMenuOpen}
                     aria-label="Account menu"
-                    className="flex size-10 items-center justify-center rounded-xl border border-input bg-card text-navy transition-colors hover:border-primary/60"
+                    className="flex size-10 items-center justify-center rounded-xl border border-input bg-card text-navy-ink transition-colors hover:border-primary/60"
                   >
                     <ChevronDown
                       className={cn(
@@ -274,7 +274,7 @@ export function Navigation() {
               <>
                 <Link
                   href="/signin"
-                  className="rounded-lg px-3 py-2 text-sm font-medium text-navy transition-colors hover:text-gold"
+                  className="rounded-lg px-3 py-2 text-sm font-medium text-navy-ink transition-colors hover:text-gold"
                 >
                   Sign in
                 </Link>
@@ -295,7 +295,7 @@ export function Navigation() {
           ref={menuButtonRef}
           type="button"
           onClick={() => setIsMobileMenuOpen((open) => !open)}
-          className="flex size-11 items-center justify-center rounded-xl text-navy transition-colors hover:bg-muted md:hidden"
+          className="flex size-11 items-center justify-center rounded-xl text-navy-ink transition-colors hover:bg-muted md:hidden"
           aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
           aria-expanded={isMobileMenuOpen}
           aria-controls="mobile-menu"
@@ -328,7 +328,7 @@ export function Navigation() {
                       aria-current={isActive(link.href) ? "page" : undefined}
                       className={cn(
                         "flex items-center justify-between py-4 text-lg font-medium",
-                        isActive(link.href) ? "text-gold" : "text-navy"
+                        isActive(link.href) ? "text-gold" : "text-navy-ink"
                       )}
                     >
                       {link.name}

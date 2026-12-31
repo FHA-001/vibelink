@@ -27,7 +27,7 @@ export function Logo({
         <span
           className={cn(
             "font-heading text-[1.35rem] font-semibold leading-none tracking-tight",
-            variant === "light" ? "text-ivory" : "text-navy"
+            variant === "light" ? "text-ivory" : "text-navy-ink"
           )}
         >
           VibeLink

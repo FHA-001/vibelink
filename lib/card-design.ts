@@ -154,6 +154,30 @@ function contrast(a: string, b: string): number {
 
 const INK = "#182D3A";
 const PAPER = "#F8F4E9";
+const WHITE = "#FFFFFF";
+const BLACK = "#000000";
+
+// There is no user text-colour choice: the text colour is always picked here,
+// so this is the guard that keeps every colour combination readable. The
+// brand ink/paper is kept wherever it already reaches 7:1; on mid-tone
+// colours where it cannot, pure black/white takes over (the best of the four
+// is used, which is at least 5:1 on every swatch and usually 7:1 or more).
+function bestText(bg: string): string {
+  const brand = contrast(bg, INK) >= contrast(bg, PAPER) ? INK : PAPER;
+  if (contrast(bg, brand) >= 7) return brand;
+  const strongest = [INK, PAPER, WHITE, BLACK].reduce((best, candidate) =>
+    contrast(bg, candidate) > contrast(bg, best) ? candidate : best
+  );
+  return contrast(bg, strongest) > contrast(bg, brand) ? strongest : brand;
+}
+
+// The colour a translucent layer of `fg` over `bg` actually looks like
+export function blendHex(fg: string, bg: string, alpha: number): string {
+  const f = hexToRgb(fg);
+  const b = hexToRgb(bg);
+  const mixed = f.map((value, i) => Math.round(value * alpha + b[i] * (1 - alpha)));
+  return `#${mixed.map((value) => value.toString(16).padStart(2, "0")).join("")}`.toUpperCase();
+}
 
 // The text colour that stays readable on any card colour the customer picks
 export function cardPalette(bg: string): {
@@ -162,23 +186,44 @@ export function cardPalette(bg: string): {
   border: string;
   lightBg: boolean;
 } {
-  const darkText = contrast(bg, INK) >= contrast(bg, PAPER);
+  const text = bestText(bg);
+  const darkText = text === INK || text === BLACK;
+  // Muted text starts at the usual soft alpha and firms up until it reaches
+  // 4.5:1 against the background, so small lines stay readable on mid-tones.
+  let alpha = darkText ? 0.92 : 0.94;
+  while (alpha < 1 && contrast(blendHex(text, bg, alpha), bg) < 4.5) {
+    alpha = Math.round((alpha + 0.01) * 100) / 100;
+  }
+  const [r, g, b] = hexToRgb(text);
   return {
-    text: darkText ? INK : PAPER,
-    muted: darkText ? "rgba(24, 45, 58, 0.92)" : "rgba(248, 244, 233, 0.94)",
+    text,
+    muted: `rgba(${r}, ${g}, ${b}, ${alpha})`,
     border: darkText ? "rgba(24, 45, 58, 0.16)" : "rgba(255, 255, 255, 0.16)",
     lightBg: luminance(bg) > 0.7,
   };
 }
 
-// Text colour to use on top of the accent colour
+// Text colour to use on top of the accent colour. Ink/white is kept wherever
+// it reaches 4.5:1; black steps in on the accents where neither does, which
+// guarantees at least 4.5:1 on any accent (black or white always clears it).
 export function onColor(hex: string): string {
-  return contrast(hex, INK) >= contrast(hex, "#FFFFFF") ? INK : "#FFFFFF";
+  const brand = contrast(hex, INK) >= contrast(hex, WHITE) ? INK : WHITE;
+  if (contrast(hex, brand) >= 4.5) return brand;
+  return contrast(hex, BLACK) > contrast(hex, brand) ? BLACK : brand;
 }
 
 // ---------- Text and logo limits ----------
 
 export const TEXT_LIMITS = { name: 40, title: 50, company: 50 } as const;
+
+// How much bigger or smaller the name, title and company can be made
+export const TEXT_SCALE_MIN = 0.8;
+export const TEXT_SCALE_MAX = 1.3;
+
+export function clampTextScale(value: number): number {
+  if (!Number.isFinite(value)) return 1;
+  return Math.min(TEXT_SCALE_MAX, Math.max(TEXT_SCALE_MIN, value));
+}
 
 // About 280 KB of picture data once it is stored as text
 export const LOGO_MAX_CHARS = 380000;
@@ -195,6 +240,8 @@ export type CardDesign = {
   title: string;
   company: string;
   showCompany: boolean;
+  // Size of the name, title and company text, 0.8 to 1.3 (1 is the usual size)
+  textScale: number;
   // Premium only
   logoData: string | null;
   logoX: number; // centre of the logo, 0 to 1 across the card
@@ -224,6 +271,7 @@ export function defaultDesign(seed: {
     title: (seed.title ?? "").slice(0, TEXT_LIMITS.title),
     company: (seed.company ?? "").slice(0, TEXT_LIMITS.company),
     showCompany: true,
+    textScale: 1,
     logoData: null,
     logoX: 0.2,
     logoY: 0.22,
@@ -294,6 +342,7 @@ export function cardDesignFromRow(row: Record<string, unknown>): CardDesign {
     title: typeof row.title === "string" ? row.title : "",
     company: typeof row.company === "string" ? row.company : "",
     showCompany: row.show_company !== false,
+    textScale: clampTextScale(num(row.text_scale, 1)),
     logoData,
     logoX: num(row.logo_x, 0.2),
     logoY: num(row.logo_y, 0.22),
@@ -326,7 +375,7 @@ export async function saveMyCardDesign(
   const premium = design.tier === "premium";
   const logo = premium ? design.logoData : null;
 
-  const { error } = await supabase.rpc("save_my_card_design", {
+  const params = {
     p_tier: design.tier,
     p_layout: design.layout,
     p_font: design.font,
@@ -345,7 +394,25 @@ export async function saveMyCardDesign(
     p_back_logo_x: Number(design.backLogoX.toFixed(4)),
     p_back_logo_y: Number(design.backLogoY.toFixed(4)),
     p_back_logo_scale: Number(design.backLogoScale.toFixed(4)),
+  };
+
+  let { error } = await supabase.rpc("save_my_card_design", {
+    ...params,
+    p_text_scale: Number(clampTextScale(design.textScale).toFixed(2)),
   });
+
+  // Until supabase/card-designs-text-scale.sql has been run, the database only
+  // knows the older save function without p_text_scale. Save everything else
+  // through that one instead of failing; the text size starts saving as soon
+  // as the SQL has run.
+  if (
+    error &&
+    (error.code === "PGRST202" ||
+      error.code === "42883" ||
+      /p_text_scale|Could not find the function/i.test(error.message ?? ""))
+  ) {
+    ({ error } = await supabase.rpc("save_my_card_design", params));
+  }
 
   if (error) {
     console.error("Error saving card design:", error);

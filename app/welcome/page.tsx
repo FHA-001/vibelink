@@ -28,7 +28,7 @@ export default function WelcomePage() {
         <Link href="/" aria-label="VibeLink home" className="rounded-lg">
           <Logo />
         </Link>
-        <Link href="/signin" className="rounded-lg px-3 py-2 text-sm font-semibold text-navy transition-colors hover:text-gold">
+        <Link href="/signin" className="rounded-lg px-3 py-2 text-sm font-semibold text-navy-ink transition-colors hover:text-gold">
           Sign in
         </Link>
       </nav>
@@ -61,7 +61,7 @@ export default function WelcomePage() {
                 <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/12 text-gold">
                   <point.icon className="size-5" aria-hidden="true" />
                 </span>
-                <span className="text-sm font-medium text-navy sm:text-base">{point.text}</span>
+                <span className="text-sm font-medium text-navy-ink sm:text-base">{point.text}</span>
               </li>
             ))}
           </motion.ul>

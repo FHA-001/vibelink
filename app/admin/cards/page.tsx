@@ -347,8 +347,8 @@ export default function AdminCardsPage() {
             aria-pressed={statusFilter === f.key}
             className={`rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${
               statusFilter === f.key
-                ? "border-primary bg-primary/15 text-navy"
-                : "border-border text-muted-foreground hover:text-navy"
+                ? "border-primary bg-primary/15 text-navy-ink"
+                : "border-border text-muted-foreground hover:text-navy-ink"
             }`}
           >
             {f.label} ({statusCounts[f.key]})
@@ -368,8 +368,8 @@ export default function AdminCardsPage() {
             aria-pressed={tierFilter === f.key}
             className={`rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${
               tierFilter === f.key
-                ? "border-primary bg-primary/15 text-navy"
-                : "border-border text-muted-foreground hover:text-navy"
+                ? "border-primary bg-primary/15 text-navy-ink"
+                : "border-border text-muted-foreground hover:text-navy-ink"
             }`}
           >
             {f.label} ({counts[f.key]})
@@ -410,7 +410,7 @@ export default function AdminCardsPage() {
               {pageRows.map((r) => (
                 <tr key={r.userId} className="border-b border-border last:border-b-0">
                   <td className="px-4 py-3">
-                    <div className="font-medium text-navy">{r.displayName}</div>
+                    <div className="font-medium text-navy-ink">{r.displayName}</div>
                     <div className="text-xs">
                       {r.username ? (
                         <Link
@@ -436,7 +436,7 @@ export default function AdminCardsPage() {
                     <span
                       className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-medium ${
                         r.tier === "premium"
-                          ? "border-primary/40 bg-primary/10 text-navy"
+                          ? "border-primary/40 bg-primary/10 text-navy-ink"
                           : "border-border text-muted-foreground"
                       }`}
                     >
@@ -562,11 +562,11 @@ export default function AdminCardsPage() {
           {rendered && detail && openId && (
             <div className="space-y-4">
               <div>
-                <p className="mb-2 text-sm font-semibold text-navy">Front</p>
+                <p className="mb-2 text-sm font-semibold text-navy-ink">Front</p>
                 <CanvasHost canvas={rendered.front} label="Front of the card" />
               </div>
               <div>
-                <p className="mb-2 text-sm font-semibold text-navy">Back</p>
+                <p className="mb-2 text-sm font-semibold text-navy-ink">Back</p>
                 <CanvasHost canvas={rendered.back} label="Back of the card" />
               </div>
 
@@ -594,7 +594,7 @@ export default function AdminCardsPage() {
               {/* Print status and note */}
               <div className="space-y-3 rounded-2xl border border-border bg-background p-4">
                 <div className="flex flex-wrap items-center gap-3">
-                  <label htmlFor="print-status" className="text-sm font-semibold text-navy">
+                  <label htmlFor="print-status" className="text-sm font-semibold text-navy-ink">
                     Print status
                   </label>
                   <select
@@ -622,7 +622,7 @@ export default function AdminCardsPage() {
                 </div>
 
                 <div className="space-y-2">
-                  <label htmlFor="admin-note" className="text-sm font-semibold text-navy">
+                  <label htmlFor="admin-note" className="text-sm font-semibold text-navy-ink">
                     Note (only you can see this)
                   </label>
                   <textarea

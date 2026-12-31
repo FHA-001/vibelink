@@ -270,7 +270,7 @@ export default function MyCardPage() {
                   <span className="flex size-9 items-center justify-center rounded-xl bg-primary/12 text-gold">
                     <item.icon className="size-4" aria-hidden="true" />
                   </span>
-                  <span className="text-xs font-semibold text-navy">{item.label}</span>
+                  <span className="text-xs font-semibold text-navy-ink">{item.label}</span>
                 </Link>
               ))}
             </nav>

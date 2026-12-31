@@ -19,6 +19,7 @@ import { AdminShell } from "@/components/admin/admin-shell";
 import { fetchAdminJson } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import { AnimatedCounter } from "@/components/motion/animated-counter";
+import { OrderAlertsCard } from "@/components/push/order-alerts-card";
 
 type TrendPoint = { date: string; count: number };
 
@@ -129,7 +130,7 @@ function KpiCard({
         <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
           {label}
         </p>
-        <p className="mt-1 font-heading text-3xl font-semibold break-words text-navy">
+        <p className="mt-1 font-heading text-3xl font-semibold break-words text-navy-ink">
           {value}
         </p>
         {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
@@ -156,7 +157,7 @@ function StatCard({
         className={cn("absolute inset-x-0 top-0 h-1 bg-gradient-to-r", accent)}
       />
       <p className="text-xs font-medium text-muted-foreground">{label}</p>
-      <p className="mt-1 font-heading text-3xl font-semibold text-navy">
+      <p className="mt-1 font-heading text-3xl font-semibold text-navy-ink">
         {typeof value === "number" ? <AnimatedCounter value={value} /> : value}
       </p>
       {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
@@ -409,6 +410,10 @@ export default function AdminOverviewPage() {
           figures below are still live. Try Refresh in a moment.
         </p>
       )}
+
+      <div className="mt-6">
+        <OrderAlertsCard />
+      </div>
 
       {/* Headline analytics */}
       <section aria-label="Headline analytics" className="mt-6">

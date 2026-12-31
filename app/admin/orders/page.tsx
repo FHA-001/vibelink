@@ -109,7 +109,7 @@ export default function AdminOrdersPage() {
 
   return (
     <AdminShell>
-      <h1 className="font-heading text-2xl font-semibold text-navy">Orders</h1>
+      <h1 className="font-heading text-2xl font-semibold text-navy-ink">Orders</h1>
       <p className="mt-1 text-sm text-muted-foreground">
         Confirm payment from the uploaded receipt plus the bank credit before
         printing. Marking an order delivered creates the partner commission.
@@ -125,7 +125,7 @@ export default function AdminOrdersPage() {
             <section key={order.id} className="space-y-3 rounded-2xl border border-border bg-card p-4">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
-                  <h2 className="font-heading text-lg font-semibold text-navy">
+                  <h2 className="font-heading text-lg font-semibold text-navy-ink">
                     {order.reference} - {formatNaira(order.total_ngn)}
                   </h2>
                   <p className="text-sm text-muted-foreground">

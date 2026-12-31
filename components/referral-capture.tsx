@@ -27,7 +27,7 @@ export function ReferralCapture() {
           initial={reduce ? false : { opacity: 0, y: -8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-          className="mx-auto mb-8 flex w-fit max-w-full items-center gap-2 rounded-full border border-primary/40 bg-primary/10 px-4 py-2 text-sm font-medium text-navy"
+          className="mx-auto mb-8 flex w-fit max-w-full items-center gap-2 rounded-full border border-primary/40 bg-primary/10 px-4 py-2 text-sm font-medium text-navy-ink"
         >
           <BadgePercent className="size-4 shrink-0 text-gold" aria-hidden="true" />
           Code {code} saved - 10% off your card at checkout.

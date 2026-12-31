@@ -39,7 +39,7 @@ function Chip({ children, tone }: { children: React.ReactNode; tone?: "good" | "
     tone === "good"
       ? "border-secondary/40 bg-secondary/10 text-teal-ink"
       : tone === "warn"
-        ? "border-primary/40 bg-primary/10 text-navy"
+        ? "border-primary/40 bg-primary/10 text-navy-ink"
         : "border-border text-muted-foreground";
   return (
     <span className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-medium ${toneClass}`}>
@@ -275,7 +275,7 @@ export default function AdminUsersPage() {
                   {data.rows.map((r) => (
                     <tr key={r.id} className="border-b border-border last:border-b-0">
                       <td className="px-4 py-3">
-                        <div className="font-medium text-navy">{r.name || "-"}</div>
+                        <div className="font-medium text-navy-ink">{r.name || "-"}</div>
                         <div className="text-xs">{profileLink(r)}</div>
                       </td>
                       <td className="px-4 py-3">
@@ -304,7 +304,7 @@ export default function AdminUsersPage() {
             <ul className="mt-6 space-y-3 md:hidden">
               {data.rows.map((r) => (
                 <li key={r.id} className="rounded-2xl border border-border bg-card p-4 shadow-sm">
-                  <p className="font-medium text-navy">{r.name || "No name yet"}</p>
+                  <p className="font-medium text-navy-ink">{r.name || "No name yet"}</p>
                   <p className="text-sm">{profileLink(r)}</p>
                   <p className="mt-2 break-all text-sm text-muted-foreground">{r.email || "-"}</p>
                   <div className="mt-3 flex flex-wrap gap-1.5">

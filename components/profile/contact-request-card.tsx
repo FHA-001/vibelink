@@ -160,7 +160,7 @@ export function ContactRequestCard({ ownerId, onCardChange }: Props) {
                     type="button"
                     onClick={() => handleCopy(row.value as string, row.label)}
                     aria-label={`Copy ${row.label.toLowerCase()}`}
-                    className="flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-navy"
+                    className="flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-navy-ink"
                   >
                     <Copy className="size-4" aria-hidden="true" />
                   </button>

@@ -43,7 +43,7 @@ function mailHref(value: string | null | undefined): string | null {
 }
 
 const hoverClasses =
-  "border border-border bg-background font-medium text-navy transition-[border-color,background-color,transform] duration-200 hover:border-primary/60 hover:bg-primary/10 active:scale-[0.97]";
+  "border border-border bg-background font-medium text-navy-ink transition-[border-color,background-color,transform] duration-200 hover:border-primary/60 hover:bg-primary/10 active:scale-[0.97]";
 
 export function SocialLinks({
   profile,

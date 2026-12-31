@@ -92,7 +92,7 @@ export default function OrdersPage() {
       <main id="main-content" className="flex-1 px-4 pb-16 pt-24 sm:px-6 sm:pt-28">
         <PageIn className="mx-auto max-w-2xl space-y-6">
           <div className="flex items-center justify-between gap-4">
-            <h1 className="font-heading text-2xl font-semibold text-navy">My orders</h1>
+            <h1 className="font-heading text-2xl font-semibold text-navy-ink">My orders</h1>
             <Link href="/checkout" className="inline-flex min-h-11 items-center font-semibold text-gold">
               New order
             </Link>
@@ -120,7 +120,7 @@ export default function OrdersPage() {
               <section className="lift space-y-3 rounded-2xl border border-border bg-card p-4">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <h2 className="font-heading text-lg font-semibold text-navy">
+                    <h2 className="font-heading text-lg font-semibold text-navy-ink">
                       {order.reference}
                     </h2>
                     <p className="text-sm text-muted-foreground">

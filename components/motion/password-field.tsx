@@ -39,7 +39,7 @@ export function PasswordField({
         type="button"
         onClick={() => setShow((v) => !v)}
         whileTap={reduce ? undefined : { scale: 0.85 }}
-        className="absolute right-1.5 top-1/2 z-10 flex size-10 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-navy"
+        className="absolute right-1.5 top-1/2 z-10 flex size-10 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-navy-ink"
         aria-label={show ? "Hide password" : "Show password"}
         aria-pressed={show}
       >

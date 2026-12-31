@@ -340,7 +340,7 @@ export function PublicProfileClient({ params }: Props) {
           <button
             type="button"
             onClick={handleBack}
-            className="flex size-10 items-center justify-center rounded-xl text-navy transition-colors hover:bg-muted"
+            className="flex size-10 items-center justify-center rounded-xl text-navy-ink transition-colors hover:bg-muted"
             aria-label="Back to connections"
           >
             <ArrowLeft className="size-5" />

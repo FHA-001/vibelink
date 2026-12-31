@@ -1,7 +1,9 @@
 import {
   CARD_HEIGHT,
   CARD_WIDTH,
+  blendHex,
   cardPalette,
+  clampTextScale,
   hexToRgb,
   onColor,
   type CardDesign,
@@ -434,6 +436,8 @@ function drawContain(
   const scale = Math.min(w / iw, h / ih);
   const dw = iw * scale;
   const dh = ih * scale;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
   ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
 }
 
@@ -919,7 +923,7 @@ function drawBrand(
   ctx: CanvasRenderingContext2D,
   o: { x: number; y: number; color: string; font: FontSpec; logo: HTMLImageElement | null }
 ) {
-  const logoSize = 46;
+  const logoSize = 54;
   const gap = 14;
   const textSize = 30;
   const text = "vibelink.name.ng";
@@ -1021,14 +1025,34 @@ function drawQrTile(
   drawQr(ctx, assets, q.x + bw + pad, q.y + bw + pad, q.size - (bw + pad) * 2);
 }
 
+// The fade layout washes the accent colour in from the bottom, so text low on
+// the card sits on a blend of accent and background, not the plain background.
+// Its colour is picked against that blend, at the height of the text, so it
+// stays readable even when the accent is much lighter or darker than the card.
+function fadePalette(design: CardDesign, y: number) {
+  const bottom = H - MARGIN;
+  const alpha = y <= 300 ? 0 : (0.4 * (y - 300)) / (bottom - 300);
+  return cardPalette(blendHex(design.accent, design.bgColor, alpha));
+}
+
 // ---------- The two sides ----------
 
 function drawFront(ctx: CanvasRenderingContext2D, o: RenderOptions) {
   const { design, font, assets } = o;
-  const plan = PLANS[design.layout];
+  const basePlan = PLANS[design.layout];
+  // The customer's text size: the three front lines grow or shrink together,
+  // and the title and company move down a little so bigger text never overlaps.
+  const textScale = clampTextScale(design.textScale ?? 1);
+  const plan: FrontPlan = {
+    ...basePlan,
+    nameMax: Math.round(basePlan.nameMax * textScale),
+    titleY: basePlan.titleY + Math.round((textScale - 1) * 14),
+    companyY: basePlan.companyY + Math.round((textScale - 1) * 24),
+  };
   const palette = cardPalette(design.bgColor);
   const accent = design.accent;
   const onAccent = onColor(accent);
+  const fade = design.layout === "fade";
 
   paintBase(ctx, design.bgColor);
   drawDecor(ctx, plan.decor, accent);
@@ -1040,7 +1064,11 @@ function drawFront(ctx: CanvasRenderingContext2D, o: RenderOptions) {
   });
 
   const nameColor = plan.nameOnAccent ? onAccent : palette.text;
-  const subColor = plan.subOnAccent ? onAccent : palette.muted;
+  const subColor = plan.subOnAccent
+    ? onAccent
+    : fade
+      ? fadePalette(design, plan.companyY).muted
+      : palette.muted;
 
   drawName(ctx, design.displayName.trim() || "Your name", plan, font, nameColor);
 
@@ -1054,7 +1082,7 @@ function drawFront(ctx: CanvasRenderingContext2D, o: RenderOptions) {
       align: plan.align,
       weight: font.bodyWeight,
       family: font.family,
-      maxSize: 34,
+      maxSize: Math.round(34 * textScale),
       minSize: 22,
       maxWidth: plan.maxWidth,
       color: subColor,
@@ -1068,7 +1096,7 @@ function drawFront(ctx: CanvasRenderingContext2D, o: RenderOptions) {
       align: plan.align,
       weight: font.bodyWeight,
       family: font.family,
-      maxSize: 30,
+      maxSize: Math.round(30 * textScale),
       minSize: 20,
       maxWidth: plan.maxWidth,
       color: subColor,
@@ -1086,7 +1114,11 @@ function drawFront(ctx: CanvasRenderingContext2D, o: RenderOptions) {
     x: powered.x,
     y: powered.y,
     align: powered.align,
-    color: powered.onAccent ? onAccent : palette.muted,
+    color: powered.onAccent
+      ? onAccent
+      : fade
+        ? fadePalette(design, powered.y).muted
+        : palette.muted,
     font: o.compactFont,
   });
 
@@ -1111,10 +1143,12 @@ function drawBack(ctx: CanvasRenderingContext2D, o: RenderOptions) {
   const stripe = decor === "stripe";
   const cx = stripe ? W / 2 + 90 : W / 2;
 
+  const fade = design.layout === "fade";
+
   drawBrand(ctx, {
     x: cx,
     y: 496,
-    color: palette.text,
+    color: fade ? fadePalette(design, 496).text : palette.text,
     font,
     logo: assets.logo,
   });
@@ -1129,7 +1163,7 @@ function drawBack(ctx: CanvasRenderingContext2D, o: RenderOptions) {
     maxSize: TAGLINE_SIZE,
     minSize: 14,
     maxWidth: stripe ? 500 : 800,
-    color: palette.muted,
+    color: fade ? fadePalette(design, 548).muted : palette.muted,
   });
 
   // The customer's own logo on the back (Premium), drawn last so it is never hidden

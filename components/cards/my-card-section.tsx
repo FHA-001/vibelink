@@ -42,7 +42,7 @@ export function MyCardSection() {
           <span className="flex size-9 items-center justify-center rounded-xl bg-primary/12 text-gold">
             <CreditCard className="size-4" aria-hidden="true" />
           </span>
-          <h2 id="my-nfc-card-heading" className="font-heading text-base font-semibold text-navy">
+          <h2 id="my-nfc-card-heading" className="font-heading text-base font-semibold text-navy-ink">
             My NFC card
           </h2>
         </div>
@@ -64,7 +64,7 @@ export function MyCardSection() {
             />
           </span>
           <p>
-            <span className="font-semibold text-navy">{TIER_LABELS[design.tier]}</span> design saved,{" "}
+            <span className="font-semibold text-navy-ink">{TIER_LABELS[design.tier]}</span> design saved,{" "}
             {formatNaira(CARD_PRICES[design.tier])} per card.
           </p>
         </div>

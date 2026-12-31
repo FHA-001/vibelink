@@ -136,7 +136,7 @@ export function PhysicalProducts() {
             Want to hear when they launch?{" "}
             <Link
               href="/contact"
-              className="font-semibold text-gold underline underline-offset-4 transition-colors hover:text-navy"
+              className="font-semibold text-gold underline underline-offset-4 transition-colors hover:text-navy-ink"
             >
               Contact us for launch updates
             </Link>

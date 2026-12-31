@@ -5,8 +5,11 @@ export function adminNotFound() {
   return new Response(null, { status: 404 });
 }
 
-// Returns a privileged client only if the caller's login token belongs to the admin
-export async function requireAdmin(request: Request): Promise<SupabaseClient | null> {
+// Returns a privileged client and the caller's user id, only if the
+// caller's login token belongs to an admin (profiles.is_admin).
+export async function requireAdminUser(
+  request: Request,
+): Promise<{ supabase: SupabaseClient; userId: string } | null> {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!supabaseUrl || !serviceKey) {
@@ -32,5 +35,11 @@ export async function requireAdmin(request: Request): Promise<SupabaseClient | n
     .maybeSingle();
   if (!me || me.is_admin !== true) return null;
 
-  return supabase;
+  return { supabase, userId: userData.user.id };
+}
+
+// Returns a privileged client only if the caller's login token belongs to the admin
+export async function requireAdmin(request: Request): Promise<SupabaseClient | null> {
+  const auth = await requireAdminUser(request);
+  return auth?.supabase ?? null;
 }

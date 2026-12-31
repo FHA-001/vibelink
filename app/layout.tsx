@@ -3,6 +3,7 @@ import { Sora, Inter } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toast";
 import { Providers } from "@/components/providers";
+import { ServiceWorkerRegister } from "@/components/push/service-worker-register";
 
 const sora = Sora({
   variable: "--font-heading",
@@ -114,6 +115,7 @@ export default function RootLayout({
           Skip to main content
         </a>
         <Providers>{children}</Providers>
+        <ServiceWorkerRegister />
         <Toaster />
       </body>
     </html>

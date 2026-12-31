@@ -59,10 +59,10 @@ function CopyButton({
       aria-label={`Copy ${label}`}
       className={`flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-all active:scale-95 ${
         copied
-          ? "bg-[#2a9d8f] text-white"
+          ? "bg-[#1d6f66] text-white"
           : dark
             ? "bg-white/15 text-white ring-1 ring-white/25 backdrop-blur hover:bg-white/25"
-            : "bg-navy/[0.06] text-navy ring-1 ring-navy/10 hover:bg-navy/10"
+            : "bg-navy/[0.07] text-navy ring-1 ring-navy/20 hover:bg-navy/[0.12]"
       }`}
     >
       {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
@@ -148,22 +148,22 @@ export function PaymentPanel({
                 />
               </span>
               <div className="min-w-0">
-                <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-gold">
+                <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#E9CF72]">
                   <Landmark className="size-3.5" /> Bank transfer
                 </p>
-                <h3 className="mt-0.5 truncate font-heading text-lg font-semibold leading-tight">
+                <h3 className="mt-0.5 truncate font-heading text-lg font-semibold leading-tight text-white">
                   {PAYMENT_BANK_DETAILS.bankName}
                 </h3>
-                <p className="truncate text-xs text-white/70">United Bank for Africa</p>
+                <p className="truncate text-xs text-white/80">United Bank for Africa</p>
               </div>
             </div>
             <span className="hidden shrink-0 items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-medium text-white/85 ring-1 ring-white/20 backdrop-blur min-[400px]:flex">
-              <ShieldCheck className="size-3.5 text-gold" /> Secure
+              <ShieldCheck className="size-3.5 text-[#E9CF72]" /> Secure
             </span>
           </div>
 
           <div className="mt-6 rounded-2xl bg-white/[0.08] p-4 ring-1 ring-white/15 backdrop-blur-md">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/60">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/85">
               Account number
             </p>
             <div className="mt-1.5 flex items-center justify-between gap-2">
@@ -173,29 +173,29 @@ export function PaymentPanel({
               <CopyButton dark value={PAYMENT_BANK_DETAILS.accountNumber} label="account number" />
             </div>
             <p className="mt-3 border-t border-white/10 pt-3 text-sm">
-              <span className="text-white/60">Account name&nbsp;&nbsp;</span>
+              <span className="text-white/80">Account name&nbsp;&nbsp;</span>
               <span className="font-semibold tracking-wide">{PAYMENT_BANK_DETAILS.accountName}</span>
             </p>
           </div>
 
           <div className="mt-3 grid gap-3 min-[480px]:grid-cols-2">
             <div className="rounded-2xl bg-white p-4 text-navy shadow-lg">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#566673]">
                 Amount to pay
               </p>
               <div className="mt-1 flex items-center justify-between gap-2">
-                <p className="min-w-0 truncate font-heading text-2xl font-bold leading-none">
+                <p className="min-w-0 truncate font-heading text-2xl font-bold leading-none text-navy">
                   {formatNaira(totalNgn)}
                 </p>
                 <CopyButton value={String(totalNgn)} label="amount" />
               </div>
             </div>
             <div className="rounded-2xl bg-white/[0.08] p-4 ring-1 ring-white/15 backdrop-blur-md">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/60">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/85">
                 Transfer narration
               </p>
               <div className="mt-1 flex items-center justify-between gap-2">
-                <p className="min-w-0 truncate font-mono text-xl font-bold leading-none tracking-wide text-gold">
+                <p className="min-w-0 truncate font-mono text-xl font-bold leading-none tracking-wide text-[#E9CF72]">
                   {reference}
                 </p>
                 <CopyButton dark value={reference} label="order reference" />
@@ -203,7 +203,7 @@ export function PaymentPanel({
             </div>
           </div>
 
-          <p className="mt-4 text-[13px] leading-relaxed text-white/75">
+          <p className="mt-4 text-[13px] leading-relaxed text-white/85">
             Transfer the exact amount and use{" "}
             <span className="font-semibold text-white">{reference}</span> as the
             narration so we can match your payment quickly. Then upload your
@@ -215,7 +215,7 @@ export function PaymentPanel({
       {/* Receipt upload */}
       <section className="rounded-[1.75rem] border border-border bg-card p-5 shadow-sm">
         <div className="space-y-3">
-          <Label htmlFor={`receipt-${orderId}`} className="text-sm font-semibold text-navy">
+          <Label htmlFor={`receipt-${orderId}`} className="text-sm font-semibold text-navy-ink">
             Payment receipt
             <span className="block text-xs font-normal text-muted-foreground">
               Image or PDF, max 5 MB

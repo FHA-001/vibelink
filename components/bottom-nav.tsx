@@ -171,7 +171,7 @@ export function BottomNav() {
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
                   itemBase,
-                  isActive ? "text-navy" : "text-muted-foreground hover:text-navy"
+                  isActive ? "text-navy-ink" : "text-muted-foreground hover:text-navy-ink"
                 )}
               >
                 {isActive && (
@@ -198,13 +198,13 @@ export function BottomNav() {
             aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ""}`}
             className={cn(
               itemBase,
-              showNotifications ? "bg-primary/18 text-navy" : "text-muted-foreground hover:text-navy"
+              showNotifications ? "bg-primary/18 text-navy-ink" : "text-muted-foreground hover:text-navy-ink"
             )}
           >
             <span className="relative">
               <Bell className="size-5" strokeWidth={showNotifications ? 2.3 : 1.9} />
               {unreadCount > 0 && (
-                <span className="absolute -right-2 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold leading-none text-white">
+                <span className="absolute -right-2 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold leading-none text-white dark:text-navy">
                   {unreadCount > 9 ? "9+" : unreadCount}
                 </span>
               )}
@@ -235,7 +235,7 @@ export function BottomNav() {
                   setShowNotifications(false);
                   bellButtonRef.current?.focus();
                 }}
-                className="flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-navy"
+                className="flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-navy-ink"
                 aria-label="Close notifications"
               >
                 <X className="size-4" />
@@ -255,7 +255,7 @@ export function BottomNav() {
                   <div className="mb-3 flex size-12 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
                     <BellOff className="size-5" />
                   </div>
-                  <p className="font-medium text-navy">You are all caught up</p>
+                  <p className="font-medium text-navy-ink">You are all caught up</p>
                   <p className="mt-1 text-sm text-muted-foreground">
                     Connection requests and replies will show up here.
                   </p>
@@ -280,7 +280,7 @@ export function BottomNav() {
                           )}
                         />
                         <span className="min-w-0 flex-1">
-                          <span className="block text-sm font-semibold text-navy">
+                          <span className="block text-sm font-semibold text-navy-ink">
                             {notification.title}
                           </span>
                           <span className="mt-0.5 block text-sm text-muted-foreground">

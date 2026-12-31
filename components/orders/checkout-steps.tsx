@@ -44,7 +44,7 @@ export function CheckoutSteps({ current }: { current: number }) {
                 done
                   ? "border-primary bg-primary text-primary-foreground"
                   : active
-                    ? "border-primary bg-card text-navy"
+                    ? "border-primary bg-card text-navy-ink"
                     : "border-border bg-card text-muted-foreground",
               )}
             >
@@ -53,7 +53,7 @@ export function CheckoutSteps({ current }: { current: number }) {
             <span
               className={cn(
                 "text-xs font-medium",
-                active ? "text-navy" : "text-muted-foreground",
+                active ? "text-navy-ink" : "text-muted-foreground",
               )}
             >
               {label}

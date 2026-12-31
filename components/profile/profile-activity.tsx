@@ -26,7 +26,7 @@ export function ProfileActivity({ stats }: { stats: ViewStats | null }) {
           {rows.map((row) => (
             <div key={row.label} className="rounded-xl bg-muted/40 p-3 text-center">
               <p className="text-xs text-muted-foreground">{row.label}</p>
-              <p className="mt-1 font-heading text-2xl font-semibold text-navy">
+              <p className="mt-1 font-heading text-2xl font-semibold text-navy-ink">
                 {row.views.toLocaleString()}
               </p>
               <p className="text-xs text-muted-foreground">views</p>

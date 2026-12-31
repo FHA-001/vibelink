@@ -40,7 +40,7 @@ export function ProfileCompleteness({ profile, onEdit }: Props) {
       <div className="flex items-start gap-3">
         <Sparkles className="mt-0.5 size-5 shrink-0 text-gold" aria-hidden="true" />
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-navy">Your card is {percent}% complete</p>
+          <p className="text-sm font-semibold text-navy-ink">Your card is {percent}% complete</p>
           <div
             role="progressbar"
             aria-valuenow={percent}

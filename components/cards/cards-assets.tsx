@@ -15,7 +15,9 @@ export function loadBrandLogo(): Promise<HTMLImageElement | null> {
       const img = new Image();
       img.onload = () => resolve(img);
       img.onerror = () => resolve(null);
-      img.src = "/logo-mark.png";
+      // The high-resolution version of the same mark, so the logo on the
+      // back of the printed card (and in the QR centre) stays crisp
+      img.src = "/new-logo.png";
     });
   }
   return brandLogoPromise;
