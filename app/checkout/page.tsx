@@ -11,6 +11,9 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/use-toast";
 import { PaymentPanel, authToken } from "@/components/orders/payment-panel";
+import { CheckoutSteps, OrderSuccessMark } from "@/components/orders/checkout-steps";
+import { PageIn } from "@/components/motion";
+import { captureReferralCode } from "@/lib/referral";
 import { getCurrentUser, getUserProfile } from "@/lib/auth";
 import { getMyCardDesign, TIER_LABELS, type CardDesign } from "@/lib/card-design";
 import { CARD_PRICES, formatNaira } from "@/lib/card-pricing";
@@ -18,6 +21,7 @@ import { createClient } from "@/lib/supabase";
 import {
   DELIVERY_AREA_LABEL,
   DELIVERY_FEE_NGN,
+  SINGLE_TIER_MAX_CARDS,
   TEAM_MIN_CARDS,
   priceOrder,
   type CardTier,
@@ -71,6 +75,12 @@ export default function CheckoutPage() {
       setContactName(profile?.full_name ?? saved?.displayName ?? "");
       setContactEmail(user.email ?? "");
       setLoading(false);
+      // Referral link (?ref=CODE here or on /cards): prefill + validate.
+      const ref = captureReferralCode();
+      if (ref) {
+        setReferralCode(ref);
+        void validateCode(ref);
+      }
     })();
   }, [router]);
 
@@ -90,11 +100,16 @@ export default function CheckoutPage() {
       const count = Math.max(quantity, TEAM_MIN_CARDS);
       setQuantity(count);
       resizeMembers(count);
+    } else if (quantity > SINGLE_TIER_MAX_CARDS) {
+      setQuantity(SINGLE_TIER_MAX_CARDS);
     }
   }
 
   function changeQuantity(value: number) {
-    const count = tier === "team" ? Math.max(value, TEAM_MIN_CARDS) : Math.max(value, 1);
+    const count =
+      tier === "team"
+        ? Math.min(Math.max(value, TEAM_MIN_CARDS), 200)
+        : Math.min(Math.max(value, 1), SINGLE_TIER_MAX_CARDS);
     setQuantity(count);
     if (tier === "team") resizeMembers(count);
   }
@@ -110,8 +125,8 @@ export default function CheckoutPage() {
     }
   }, [tier, quantity, discountPercent]);
 
-  async function checkCode() {
-    const code = referralCode.trim().toUpperCase();
+  async function validateCode(raw: string) {
+    const code = raw.trim().toUpperCase();
     if (!code) return;
     const supabase = createClient();
     const { data, error } = await supabase.rpc("validate_referral_code", { p_code: code });
@@ -171,7 +186,7 @@ export default function CheckoutPage() {
     <div className="page-canvas flex min-h-screen flex-col pb-24 md:pb-28">
       <AppHeader />
       <main id="main-content" className="flex-1 px-4 py-8 sm:px-6">
-        <div className="mx-auto max-w-2xl space-y-6">
+        <PageIn className="mx-auto max-w-2xl space-y-6">
           <div>
             <h1 className="font-heading text-2xl font-semibold text-navy">Checkout</h1>
             <p className="mt-1 text-sm text-muted-foreground">
@@ -179,6 +194,16 @@ export default function CheckoutPage() {
               Payment is by bank transfer - upload your receipt after ordering.
             </p>
           </div>
+
+          <CheckoutSteps
+            current={
+              placed
+                ? 2
+                : contactName && contactPhone && address && city
+                  ? 2
+                  : 1
+            }
+          />
 
           {loading ? (
             <p className="text-sm text-muted-foreground">Loading your design...</p>
@@ -193,14 +218,17 @@ export default function CheckoutPage() {
             </div>
           ) : placed ? (
             <div className="space-y-4">
-              <div className="rounded-2xl border border-border bg-card p-4">
-                <h2 className="font-heading text-lg font-semibold text-navy">
-                  Order {placed.reference} placed
-                </h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Transfer {formatNaira(placed.total_ngn)} using {placed.reference} as
-                  the narration, then upload your receipt below.
-                </p>
+              <div className="flex items-start gap-4 rounded-2xl border border-primary/40 bg-card p-4">
+                <OrderSuccessMark />
+                <div>
+                  <h2 className="font-heading text-lg font-semibold text-navy">
+                    Order {placed.reference} placed
+                  </h2>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Transfer {formatNaira(placed.total_ngn)} using {placed.reference} as
+                    the narration, then upload your receipt below.
+                  </p>
+                </div>
               </div>
               <PaymentPanel
                 orderId={placed.id}
@@ -228,8 +256,8 @@ export default function CheckoutPage() {
                         type="button"
                         disabled={disabled}
                         onClick={() => changeTier(t)}
-                        className={`rounded-xl border p-3 text-left text-sm ${
-                          tier === t ? "border-primary bg-primary/10" : "border-border"
+                        className={`lift rounded-xl border p-3 text-left text-sm transition-colors ${
+                          tier === t ? "border-primary bg-primary/10" : "border-border hover:border-primary/50"
                         } ${disabled ? "opacity-40" : ""}`}
                       >
                         <span className="font-semibold text-navy">{TIER_LABEL[t]}</span>
@@ -247,10 +275,16 @@ export default function CheckoutPage() {
                     id="quantity"
                     type="number"
                     min={tier === "team" ? TEAM_MIN_CARDS : 1}
-                    max={200}
+                    max={tier === "team" ? 200 : SINGLE_TIER_MAX_CARDS}
                     value={quantity}
                     onChange={(e) => changeQuantity(Number(e.target.value) || 1)}
                   />
+                  {tier !== "team" && (
+                    <p className="text-xs text-muted-foreground">
+                      Up to {SINGLE_TIER_MAX_CARDS} cards. For {TEAM_MIN_CARDS} or
+                      more, choose Team above.
+                    </p>
+                  )}
                 </div>
                 {tier === "team" && (
                   <div className="space-y-3">
@@ -326,7 +360,7 @@ export default function CheckoutPage() {
                     }}
                     placeholder="Optional"
                   />
-                  <Button type="button" variant="outline" onClick={checkCode}>
+                  <Button type="button" variant="outline" onClick={() => validateCode(referralCode)}>
                     Apply
                   </Button>
                 </div>
@@ -366,7 +400,7 @@ export default function CheckoutPage() {
               </section>
             </>
           )}
-        </div>
+        </PageIn>
       </main>
       <BottomNav />
     </div>

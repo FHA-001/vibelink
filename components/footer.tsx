@@ -6,6 +6,7 @@ const footerLinks = {
     { name: "Features", href: "/features" },
     { name: "How it works", href: "/how-it-works" },
     { name: "Cards", href: "/cards" },
+    { name: "Partners", href: "/partners" },
     { name: "FAQ", href: "/faq" },
   ],
   Company: [

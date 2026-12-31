@@ -3,6 +3,7 @@ import { BadgePercent, Building2, HandCoins, ShieldCheck, TrendingUp, UserCheck 
 import { Navigation } from "@/components/navigation";
 import { Footer } from "@/components/footer";
 import { PartnerApplicationForm } from "@/components/partner-application-form";
+import { Reveal, Stagger, StaggerItem } from "@/components/motion";
 import { STANDARD_PARTNER_TERMS, TEAM_MIN_CARDS } from "@/lib/partner-orders";
 
 export const metadata: Metadata = {
@@ -65,7 +66,7 @@ export default function PartnersPage() {
       <Navigation />
       <main id="main-content" className="flex-1">
         <section className="px-4 pb-16 pt-24 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-4xl text-center">
+          <Reveal className="mx-auto max-w-4xl text-center">
             <h1 className="mb-6 text-4xl font-semibold leading-tight text-foreground sm:text-5xl">
               Earn with every VibeLink card you introduce
             </h1>
@@ -76,16 +77,14 @@ export default function PartnersPage() {
               {STANDARD_PARTNER_TERMS.discountPercent}%, you earn on every
               card.
             </p>
-          </div>
+          </Reveal>
         </section>
 
         <section className="px-4 pb-16 sm:px-6 lg:px-8">
-          <div className="mx-auto grid max-w-5xl gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <Stagger className="mx-auto grid max-w-5xl gap-6 md:grid-cols-2 lg:grid-cols-3">
             {BENEFITS.map((benefit) => (
-              <div
-                key={benefit.title}
-                className="rounded-3xl border border-border bg-card p-6 text-left"
-              >
+              <StaggerItem key={benefit.title} className="h-full">
+              <div className="lift h-full rounded-3xl border border-border bg-card p-6 text-left">
                 <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
                   <benefit.icon className="h-6 w-6 text-gold" aria-hidden="true" />
                 </div>
@@ -94,8 +93,9 @@ export default function PartnersPage() {
                 </h2>
                 <p className="text-sm text-muted-foreground">{benefit.body}</p>
               </div>
+              </StaggerItem>
             ))}
-          </div>
+          </Stagger>
         </section>
 
         <section className="bg-muted/30 px-4 py-16 sm:px-6 lg:px-8">
@@ -103,12 +103,10 @@ export default function PartnersPage() {
             <h2 className="mb-10 text-center text-3xl font-semibold text-foreground">
               How it works
             </h2>
-            <div className="grid gap-6 md:grid-cols-3">
+            <Stagger className="grid gap-6 md:grid-cols-3">
               {STEPS.map((step, index) => (
-                <div
-                  key={step.title}
-                  className="rounded-3xl border border-border bg-card p-6 text-left"
-                >
+                <StaggerItem key={step.title} className="h-full">
+                <div className="lift h-full rounded-3xl border border-border bg-card p-6 text-left">
                   <p className="mb-3 text-sm font-semibold text-gold">
                     Step {index + 1}
                   </p>
@@ -117,8 +115,9 @@ export default function PartnersPage() {
                   </h3>
                   <p className="text-sm text-muted-foreground">{step.body}</p>
                 </div>
+                </StaggerItem>
               ))}
-            </div>
+            </Stagger>
             <p className="mx-auto mt-10 max-w-2xl text-center text-sm text-muted-foreground">
               The same standard terms apply to every partner. Commission is
               earned on eligible sales only: the code is entered at checkout,

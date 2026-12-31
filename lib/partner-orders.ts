@@ -9,6 +9,14 @@ export type CardTier = "essential" | "premium" | "team";
 
 export const TEAM_MIN_CARDS = 5;
 
+// Essential/Premium are single-person cards: 5 or more of the same
+// design is a Team order (one shared company design, min 5).
+export const SINGLE_TIER_MAX_CARDS = 4;
+
+// A customer can only have this many unpaid orders open at once, so
+// abandoned checkouts cannot pile up (or be used to spam orders).
+export const MAX_OPEN_ORDERS = 5;
+
 // What one card costs to produce and package (Faisal, 30 Dec 2026).
 // Premium includes the small envelope; Team is packaged without it.
 export const CARD_UNIT_COSTS: Record<CardTier, number> = {
@@ -90,6 +98,11 @@ export function priceOrder(
   if (cardCount === 0) throw new Error("An order needs at least one card");
   if (teamCount > 0 && teamCount < TEAM_MIN_CARDS) {
     throw new Error(`Team orders need at least ${TEAM_MIN_CARDS} cards`);
+  }
+  if (teamCount === 0 && cardCount > SINGLE_TIER_MAX_CARDS) {
+    throw new Error(
+      `For ${TEAM_MIN_CARDS} or more cards, please choose Team`,
+    );
   }
 
   const discountNgn = Math.round((subtotalNgn * discountPercent) / 100);

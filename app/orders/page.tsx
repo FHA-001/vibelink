@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { AppHeader } from "@/components/app-header";
 import { BottomNav } from "@/components/bottom-nav";
 import { PaymentPanel, authToken } from "@/components/orders/payment-panel";
+import { PageIn, Stagger, StaggerItem } from "@/components/motion";
 import { formatNaira } from "@/lib/card-pricing";
 import {
   PAYMENT_STATUS_LABELS,
@@ -86,7 +87,7 @@ export default function OrdersPage() {
     <div className="page-canvas flex min-h-screen flex-col pb-24 md:pb-28">
       <AppHeader />
       <main id="main-content" className="flex-1 px-4 py-8 sm:px-6">
-        <div className="mx-auto max-w-2xl space-y-6">
+        <PageIn className="mx-auto max-w-2xl space-y-6">
           <div className="flex items-center justify-between gap-4">
             <h1 className="font-heading text-2xl font-semibold text-navy">My orders</h1>
             <Link href="/checkout" className="font-semibold text-gold">
@@ -106,11 +107,10 @@ export default function OrdersPage() {
               </Link>
             </div>
           ) : (
-            orders.map((order) => (
-              <section
-                key={order.id}
-                className="space-y-3 rounded-2xl border border-border bg-card p-4"
-              >
+            <Stagger className="space-y-6">
+            {orders.map((order) => (
+              <StaggerItem key={order.id}>
+              <section className="lift space-y-3 rounded-2xl border border-border bg-card p-4">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <h2 className="font-heading text-lg font-semibold text-navy">
@@ -159,9 +159,11 @@ export default function OrdersPage() {
                   />
                 )}
               </section>
-            ))
+              </StaggerItem>
+            ))}
+            </Stagger>
           )}
-        </div>
+        </PageIn>
       </main>
       <BottomNav />
     </div>

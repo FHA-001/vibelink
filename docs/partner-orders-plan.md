@@ -181,3 +181,24 @@ rates or bank details. Suspended/ended partners return valid=false.
 - Lawyer review of agreement before signing (tax, data protection,
   court clause) - still outstanding per Claude's note.
 - Fill real bank details in `PAYMENT_BANK_DETAILS` before checkout launch.
+
+## Polish + hardening (31 Dec 2026)
+
+- Navigation: Partners in top menu + footer, Orders in account
+  dropdown (desktop + mobile menu).
+- Referral links: /cards?ref=CODE (or /checkout?ref=CODE) saves the
+  code on the device, shows a confirmation, prefills + validates at
+  checkout. Server re-validates before discounting.
+- Safeguards adopted from Claude's alternative design: prices always
+  recomputed server-side from lib/card-pricing.ts (never from the
+  browser); Essential/Premium max 4 per order (5+ must be Team),
+  enforced in priceOrder, API and checkout UI; max 5 unpaid open
+  orders per customer; design snapshot on order_cards and (after
+  supabase/partner-orders-hardening.sql) on orders too, with the API
+  falling back gracefully until that SQL is run. Hardening SQL is
+  additive/idempotent: design_snapshot column + backfill, money
+  total constraints, open-order index.
+- Animations: checkout progress steps (Design -> Delivery -> Payment
+  -> Done), animated order-placed success mark, page entrances and
+  staggered cards on /partners and /orders, hover lift. All respect
+  prefers-reduced-motion (framer-motion already in project).

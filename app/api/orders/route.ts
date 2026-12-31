@@ -9,6 +9,8 @@ import {
 import {
   DELIVERY_AREA_MESSAGE,
   DELIVERY_FEE_NGN,
+  MAX_OPEN_ORDERS,
+  SINGLE_TIER_MAX_CARDS,
   TEAM_MIN_CARDS,
   isDeliveryAreaServed,
   priceOrder,
@@ -104,6 +106,30 @@ export async function POST(request: Request) {
   if (tier === "team" && quantity < TEAM_MIN_CARDS) {
     return NextResponse.json(
       { error: `Team orders need at least ${TEAM_MIN_CARDS} cards` },
+      { status: 400 },
+    );
+  }
+  // Essential/Premium are single-person cards; 5+ is a Team order.
+  if (tier !== "team" && quantity > SINGLE_TIER_MAX_CARDS) {
+    return NextResponse.json(
+      { error: `For ${TEAM_MIN_CARDS} or more cards, please choose Team` },
+      { status: 400 },
+    );
+  }
+
+  // Open-order limit: unpaid orders cannot pile up. Prices are never
+  // taken from the browser - priceOrder recomputes from CARD_PRICES.
+  const { count: openOrders } = await supabase
+    .from("orders")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", user.id)
+    .in("payment_status", ["awaiting_receipt", "rejected"]);
+  if ((openOrders ?? 0) >= MAX_OPEN_ORDERS) {
+    return NextResponse.json(
+      {
+        error:
+          "You already have open orders awaiting payment. Please finish or contact us about one first.",
+      },
       { status: 400 },
     );
   }
@@ -211,10 +237,14 @@ export async function POST(request: Request) {
 
   // Insert order (retry once on a reference collision), then its cards.
   let order: Record<string, unknown> | null = null;
-  for (let attempt = 0; attempt < 3 && !order; attempt++) {
+  // design_snapshot column arrives with partner-orders-hardening.sql;
+  // until Faisal runs it, retry without it (order_cards already snapshot).
+  let includeSnapshot = true;
+  for (let attempt = 0; attempt < 4 && !order; attempt++) {
     const { data, error } = await supabase
       .from("orders")
       .insert({
+        ...(includeSnapshot ? { design_snapshot: designSnapshot } : {}),
         reference: orderReference(),
         user_id: user.id,
         contact_name: contactName,
@@ -237,7 +267,12 @@ export async function POST(request: Request) {
       .select("*")
       .single();
     if (!error) order = data;
-    else if (error.code !== "23505") {
+    else if (
+      includeSnapshot &&
+      (error.code === "PGRST204" || error.code === "42703")
+    ) {
+      includeSnapshot = false;
+    } else if (error.code !== "23505") {
       console.error("Order create failed:", error.code);
       return NextResponse.json({ error: "Could not create your order" }, { status: 500 });
     }
