@@ -136,7 +136,7 @@ export default function CardDesignPage() {
           <h1 className="mt-4 font-heading text-3xl font-semibold sm:text-4xl">Design your card</h1>
           <p className="mt-2 max-w-2xl text-muted-foreground">
             Choose a look and check the preview. The QR code on the card opens your own VibeLink
-            profile. Orders are not open yet, but your saved design will be ready when they are.
+            profile. Orders are open now - save your design, then order it at checkout for delivery in Abuja (FCT).
           </p>
 
           <div className="mt-8">

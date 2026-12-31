@@ -32,7 +32,7 @@ export function PhysicalProducts() {
             Your connections, beyond the screen
           </h2>
           <p className="mt-4 text-lg text-muted-foreground">
-            Two physical products are on the way. Your digital card is available today.
+            Order your NFC card today. VibeTags are on the way, and your digital card is available now.
           </p>
         </Reveal>
 
@@ -56,14 +56,15 @@ export function PhysicalProducts() {
                   <span className="flex size-12 items-center justify-center rounded-2xl bg-primary/15 text-gold">
                     <Wifi className="size-6" aria-hidden="true" />
                   </span>
-                  <Badge label="Orders open soon" />
+                  <Badge label="Orders open now" />
                 </div>
                 <h3 className="mt-6 font-heading text-2xl font-semibold sm:text-3xl">
                   VibeLink NFC Card
                 </h3>
                 <p className="mt-4 leading-relaxed text-muted-foreground">
                   Tap to share your profile with any NFC-enabled phone. A printed QR code on the
-                  same card covers everyone else. Design yours now and reserve your place.
+                  same card covers everyone else. Design yours, order it, and we deliver in Abuja
+                  (FCT).
                 </p>
                 <ul className="mt-6 flex flex-wrap gap-2" aria-label="NFC card details">
                   <Chip>NFC tap to share</Chip>
@@ -133,7 +134,7 @@ export function PhysicalProducts() {
 
         <Reveal className="mt-10 text-center">
           <p className="text-sm text-muted-foreground">
-            Want to hear when they launch?{" "}
+            Want to hear when VibeTags launch?{" "}
             <Link
               href="/contact"
               className="font-semibold text-gold underline underline-offset-4 transition-colors hover:text-navy-ink"

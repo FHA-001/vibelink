@@ -995,8 +995,8 @@ export function CardDesigner({
             </div>
             {!hidePricing && (
               <p className="text-xs leading-relaxed text-muted-foreground">
-                Delivery is charged separately. Orders are not open yet, and saving your design does not
-                charge you anything.
+                Orders are open now. Delivery in Abuja (FCT) is charged separately at checkout, and
+                saving your design does not charge you anything.
               </p>
             )}
 

@@ -4,19 +4,19 @@ import { Navigation } from "@/components/navigation";
 import { Footer } from "@/components/footer";
 import { PartnerApplicationForm } from "@/components/partner-application-form";
 import { Reveal, Stagger, StaggerItem } from "@/components/motion";
-import { STANDARD_PARTNER_TERMS, TEAM_MIN_CARDS } from "@/lib/partner-orders";
+import { TEAM_MIN_CARDS } from "@/lib/partner-orders";
 
 export const metadata: Metadata = {
   title: "VibeLink Partners | Earn commission on every card",
   description:
-    "Apply to become a VibeLink referral partner. Your code gives customers 10% off their card, and you earn commission on every eligible card sale.",
+    "Apply to become a VibeLink referral partner. Your code gives customers their card at a discounted price, and you earn commission on every eligible card sale.",
 };
 
 const BENEFITS = [
   {
     icon: BadgePercent,
-    title: "10% off for your customers",
-    body: "Anyone who orders with your referral code gets 10% off the card price, so your recommendation comes with a real saving.",
+    title: "A discount for your customers",
+    body: "Anyone who orders with your referral code gets their card at a discounted price, so your recommendation comes with a real saving.",
   },
   {
     icon: HandCoins,
@@ -56,7 +56,7 @@ const STEPS = [
   },
   {
     title: "Share your code",
-    body: "Customers get 10% off with your code. You earn commission on every eligible card, with a monthly statement.",
+    body: "Customers get a discount with your code. You earn commission on every eligible card, with a monthly statement.",
   },
 ];
 
@@ -71,11 +71,10 @@ export default function PartnersPage() {
               Earn with every VibeLink card you introduce
             </h1>
             <p className="text-lg text-muted-foreground">
-              VibeLink cards are opening for orders soon. Apply now to become
-              a referral partner, and be ready with your code when orders
-              open. Your customers save{" "}
-              {STANDARD_PARTNER_TERMS.discountPercent}%, you earn on every
-              card.
+              Orders are open now. Apply to become a referral partner and
+              start sharing your code straight away. Your customers get a
+              discount, you earn on every card, and delivery is in Abuja
+              (FCT).
             </p>
           </Reveal>
         </section>

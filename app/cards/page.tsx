@@ -4,7 +4,6 @@ import { Check, QrCode, Smartphone, Wifi } from "lucide-react";
 import { Navigation } from "@/components/navigation";
 import { Footer } from "@/components/footer";
 import { Reveal } from "@/components/motion";
-import { WaitlistButton } from "@/components/waitlist-button";
 import { ReferralCapture } from "@/components/referral-capture";
 import { buttonVariants } from "@/components/ui/button";
 import { CARD_PRICES, formatNaira } from "@/lib/card-pricing";
@@ -12,7 +11,7 @@ import { CARD_PRICES, formatNaira } from "@/lib/card-pricing";
 export const metadata: Metadata = {
   title: "VibeLink Cards | NFC and QR cards for your profile",
   description:
-    "A personalised card with an NFC chip and a printed QR code that opens your free VibeLink profile. Reserve your place for the first batch.",
+    "A personalised card with an NFC chip and a printed QR code that opens your free VibeLink profile. Orders are open now, with delivery in Abuja (FCT).",
 };
 
 // Prices live in lib/card-pricing.ts. Edit the lists here.
@@ -112,11 +111,11 @@ const FAQ = [
   },
   {
     q: "What about delivery?",
-    a: "Delivery is charged separately and depends on where you are. We will confirm the cost before you pay.",
+    a: "Delivery is available in Abuja (FCT) only for now, and is charged separately at checkout.",
   },
   {
     q: "When can I order?",
-    a: "Orders are not open yet. You can design and save your card now, and reserve a place above. We will email you when the first batch is ready.",
+    a: "Orders are open now. Design and save your card, then place your order at checkout. Delivery is in Abuja (FCT).",
   },
 ];
 
@@ -132,7 +131,7 @@ export default function CardsPage() {
               <ReferralCapture />
               <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/12 px-3 py-1.5 text-xs font-semibold text-gold">
                 <Wifi className="size-3.5" aria-hidden="true" />
-                Reserve your place
+                Orders open now
               </span>
               <h1 className="mt-5 font-heading text-4xl font-semibold leading-tight sm:text-5xl">
                 Tap or scan. Your profile opens.
@@ -152,10 +151,10 @@ export default function CardsPage() {
                   See the options
                 </a>
                 <a
-                  href="#reserve"
+                  href="#order"
                   className={buttonVariants({ variant: "outline", size: "lg" })}
                 >
-                  Reserve yours
+                  Order yours
                 </a>
               </div>
             </Reveal>
@@ -214,7 +213,7 @@ export default function CardsPage() {
                     <Link
                       href={
                         tier.name === "Team"
-                          ? "#reserve"
+                          ? "/checkout"
                           : `/cards/design?tier=${tier.name.toLowerCase()}`
                       }
                       className={buttonVariants({
@@ -223,7 +222,7 @@ export default function CardsPage() {
                         className: "mt-8 w-full",
                       })}
                     >
-                      {tier.name === "Team" ? "Reserve" : `Design your ${tier.name} card`}
+                      {tier.name === "Team" ? "Order Team cards" : `Design your ${tier.name} card`}
                     </Link>
                   </article>
                 </Reveal>
@@ -262,18 +261,31 @@ export default function CardsPage() {
           </div>
         </section>
 
-        {/* Reserve */}
-        <section id="reserve" className="bg-navy px-4 py-16 text-ivory sm:px-6 lg:px-8">
+        {/* Order */}
+        <section id="order" className="relative bg-navy px-4 py-16 text-ivory sm:px-6 lg:px-8">
+          <span id="reserve" className="absolute -top-24" aria-hidden="true" />
           <div className="mx-auto max-w-3xl text-center">
             <h2 className="font-heading text-3xl font-semibold text-ivory sm:text-4xl">
-              Reserve your place
+              Orders are open
             </h2>
             <p className="mx-auto mt-4 max-w-xl text-ivory/75">
-              Orders are not open yet. Add your email and we will tell you when the first batch is
-              ready. We will only use it for that.
+              Design your card, save it, and place your order at checkout. Delivery is in Abuja
+              (FCT).
             </p>
-            <div className="mt-8 flex justify-center">
-              <WaitlistButton product="nfc_card" onDark />
+            <div className="mt-8 flex flex-wrap justify-center gap-3">
+              <Link href="/cards/design" className={buttonVariants({ size: "lg" })}>
+                Design your card
+              </Link>
+              <Link
+                href="/checkout"
+                className={buttonVariants({
+                  variant: "outline",
+                  size: "lg",
+                  className: "border-ivory/40 bg-transparent text-ivory hover:bg-ivory/10 hover:text-ivory",
+                })}
+              >
+                Go to checkout
+              </Link>
             </div>
           </div>
         </section>

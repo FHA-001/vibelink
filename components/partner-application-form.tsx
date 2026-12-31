@@ -202,7 +202,7 @@ export function PartnerApplicationForm() {
           required
         />
         <span>
-          I accept the standard VibeLink partner terms: 10% customer
+          I accept the standard VibeLink partner terms: a customer
           discount with my code, commission per eligible card sale as
           described above, paid after delivery, and approval required
           before any code is issued.
