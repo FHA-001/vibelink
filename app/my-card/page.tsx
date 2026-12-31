@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
-import { Download, Edit, Settings, Users, Copy, Share2, QrCode, CreditCard } from "lucide-react";
+import { Download, Edit, Settings, Users, Copy, QrCode } from "lucide-react";
 import { getCurrentUser, getUserProfile, signOut, getMyViewStats, getMyContactDetails, Profile, ViewStats } from "@/lib/auth";
 import { ProfileCard } from "@/components/profile/profile-card";
 import { ProfileCompleteness } from "@/components/profile/profile-completeness";
@@ -17,6 +17,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { toast } from "@/components/ui/use-toast";
 import { PageIn } from "@/components/motion";
 import { Tilt } from "@/components/motion/tilt";
+import { ShareFanOut } from "@/components/motion/share-fan-out";
+import { OrderButton } from "@/components/motion/order-button";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -221,10 +223,13 @@ export default function MyCardPage() {
 
             {/* Card actions */}
             <div className="mt-4 grid grid-cols-2 gap-3">
-              <Button size="lg" onClick={handleShare}>
-                <Share2 aria-hidden="true" />
-                Share profile
-              </Button>
+              <ShareFanOut
+                variant="pill"
+                label="Share"
+                url={publicProfileUrl}
+                title={`${profile.full_name} - VibeLink`}
+                text="Check out my VibeLink profile!"
+              />
               <Button size="lg" variant="outline" onClick={handleDownloadQR}>
                 <QrCode aria-hidden="true" />
                 Show QR
@@ -232,10 +237,7 @@ export default function MyCardPage() {
             </div>
 
             {/* Order the physical card: the main call to action on this screen */}
-            <Link
-              href="/checkout"
-              className="card-surface lift mt-4 flex items-center justify-between gap-4 rounded-2xl p-4 shadow-md"
-            >
+            <div className="card-surface mt-4 flex items-center justify-between gap-4 rounded-2xl p-4 shadow-md">
               <span className="min-w-0">
                 <span className="block font-heading text-base font-semibold text-ivory">
                   Get your physical card
@@ -244,11 +246,15 @@ export default function MyCardPage() {
                   Tap or scan, and your profile opens.
                 </span>
               </span>
-              <span className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-gold">
-                <CreditCard className="size-4" aria-hidden="true" />
-                Order card
-              </span>
-            </Link>
+              <OrderButton
+                href="/checkout"
+                label="Order card"
+                clickedLabel="Opening checkout"
+                variant="default"
+                size="default"
+                className="shrink-0 shadow-gold"
+              />
+            </div>
 
             {/* My NFC card: design or edit the physical card */}
             <MyCardSection />

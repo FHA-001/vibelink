@@ -217,3 +217,16 @@ rates or bank details. Suspended/ended partners return valid=false.
   placed only, floating empty-state icon (orders now uses EmptyState),
   toast slide-in with fade/scale, stronger primary-button press scale,
   page fade kept opacity-only (transform would break the fixed nav).
+
+## Polish pass 4 (31 Dec 2026)
+
+- "Password that stands up" on sign-in/sign-up: one masked 3D tile per
+  character stands on the field; weak passwords topple with a playful
+  message, middling wobble, strong stand firm with a bounce. Tiles
+  never reveal characters. Reduced-motion: static tiles, no toppling.
+- Buy-now OrderButton: pill, teal fill sweep on tap, cart rolls
+  through, label/price slide, tick draws in. Used on My Card banner
+  and My NFC card section; checkout keeps ConfirmButton morph.
+- My Card Share is now the radial SHARE pill: circular options pop
+  out in a staggered spring arc (Copy/WhatsApp/X/native), anchored
+  left and sized to fit narrow phones, closes on outside tap/Escape.

@@ -29,6 +29,8 @@ function strengthScore(password: string): number {
   return score;
 }
 
+const MAX_BLOCKS = 18;
+
 const STRENGTH = [
   { label: "", className: "bg-muted" },
   { label: "Weak", className: "bg-red-400" },
@@ -37,6 +39,105 @@ const STRENGTH = [
   { label: "Strong", className: "bg-[#2A9D8F]" },
   { label: "Excellent", className: "bg-[#1E7A63]" },
 ] as const;
+
+/**
+ * "A password that stands up": one 3D-ish tile per character stands on
+ * top of the field. Tiles only ever show a dot, never the character.
+ * Weak passwords topple like dominoes, middling ones wobble, strong
+ * ones stand firm with a small bounce.
+ */
+function StandingBlocks({ value, score }: { value: string; score: number }) {
+  const reduce = useReducedMotion();
+  const fallen = value.length >= 4 && score <= 2;
+  const wobbling = !fallen && score === 3;
+  const firm = score >= 4;
+  const shown = Math.min(value.length, MAX_BLOCKS);
+  const extra = value.length - shown;
+  const message = fallen
+    ? "That password fell over - make it stronger"
+    : firm
+      ? "Now it stands up"
+      : wobbling
+        ? "Wobbling - add length, a number or a symbol"
+        : "Keep typing...";
+  const tileClass = fallen
+    ? "from-red-400 to-red-500"
+    : firm
+      ? "from-[#2A9D8F] to-[#1E7A63]"
+      : wobbling
+        ? "from-[#C9A227] to-amber-500"
+        : "from-[#2c4a5e] to-[#182D3A]";
+
+  return (
+    <div className="mb-1.5">
+      <div
+        aria-hidden="true"
+        className="flex h-10 items-end gap-1 px-1 [perspective:420px]"
+      >
+        <AnimatePresence initial={false}>
+          {Array.from({ length: shown }, (_, i) => (
+            <motion.span
+              key={i}
+              layout={!reduce}
+              initial={reduce ? false : { opacity: 0, y: -14, rotateX: -70 }}
+              animate={
+                reduce
+                  ? { opacity: 1 }
+                  : fallen
+                    ? {
+                        opacity: 1,
+                        rotate: 62 + (i % 3) * 9,
+                        rotateX: 0,
+                        y: 7,
+                        x: 3,
+                      }
+                    : wobbling
+                      ? {
+                          opacity: 1,
+                          rotate: [0, i % 2 ? 6 : -6, i % 2 ? -3 : 3, 0],
+                          rotateX: -10,
+                          y: 0,
+                          x: 0,
+                        }
+                      : {
+                          opacity: 1,
+                          rotate: 0,
+                          rotateX: -10,
+                          y: firm ? [0, -4, 0] : 0,
+                          x: 0,
+                        }
+              }
+              exit={reduce ? undefined : { opacity: 0, y: -10, scale: 0.7 }}
+              transition={{
+                type: "spring",
+                stiffness: fallen ? 260 : 420,
+                damping: fallen ? 17 : 20,
+                delay: reduce ? 0 : Math.min(i, 10) * 0.03,
+              }}
+              className={cn(
+                "relative flex h-8 min-w-0 flex-1 origin-bottom items-center justify-center rounded-md bg-gradient-to-b shadow-[0_6px_10px_-4px_rgb(24_45_58/0.55),inset_0_1px_0_rgb(255_255_255/0.45)] transition-colors duration-300",
+                tileClass,
+              )}
+              style={{ maxWidth: 24 }}
+            >
+              <span className="absolute inset-x-0 top-0 h-1.5 rounded-t-md bg-white/35" />
+              <span className="size-1.5 rounded-full bg-white/90" />
+            </motion.span>
+          ))}
+        </AnimatePresence>
+        {extra > 0 && (
+          <span className="pb-1 text-xs font-semibold text-muted-foreground">
+            +{extra}
+          </span>
+        )}
+      </div>
+      <div aria-hidden="true" className="mx-1 h-px bg-gradient-to-r from-transparent via-[#182D3A]/25 to-transparent dark:via-white/25" />
+      <p aria-live="polite" className={cn("mt-1 text-xs font-medium", fallen ? "text-red-500" : firm ? "text-[#1E7A63] dark:text-[#2A9D8F]" : "text-muted-foreground")}>
+        {message}
+      </p>
+    </div>
+  );
+}
 
 export function PasswordField({
   showStrength = false,
@@ -54,6 +155,18 @@ export function PasswordField({
 
   return (
     <div>
+      {showStrength && (
+        <div
+          className={cn(
+            "grid transition-[grid-template-rows,opacity] duration-300 motion-reduce:transition-none",
+            value ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
+          )}
+        >
+          <div className="overflow-visible">
+            {value && <StandingBlocks value={value} score={score} />}
+          </div>
+        </div>
+      )}
       <div className="relative">
         {/* Brand glows behind the glass, same recipe as the OTP boxes. */}
         <div aria-hidden="true" className="absolute inset-0 overflow-hidden rounded-xl">

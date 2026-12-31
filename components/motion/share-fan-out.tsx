@@ -16,8 +16,8 @@ type ShareFanOutProps = {
   url?: string;
   title?: string;
   text?: string;
-  /** "icon" for header buttons (fans down-left), "full" for a wide CTA (fans up). */
-  variant?: "icon" | "full";
+  /** "icon" header (fans down-left), "full" wide CTA (fans up), "pill" SHARE pill (fans up in an arc, anchored left for narrow screens). */
+  variant?: "icon" | "full" | "pill";
   label?: ReactNode;
   className?: string;
 };
@@ -174,6 +174,31 @@ export function ShareFanOut({
           </motion.span>
           {label}
         </motion.button>
+      ) : variant === "pill" ? (
+        <motion.button
+          type="button"
+          aria-expanded={open}
+          aria-haspopup="true"
+          aria-label="Share profile"
+          onClick={() => {
+            playPop();
+            setOpen((v) => !v);
+          }}
+          whileTap={reduce ? undefined : { scale: 0.96 }}
+          animate={reduce ? undefined : { scale: open ? 1.03 : 1 }}
+          transition={{ type: "spring", stiffness: 420, damping: 24 }}
+          className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-navy px-6 text-sm font-bold uppercase tracking-[0.18em] text-ivory shadow-lg transition-colors hover:bg-[#21394a]"
+        >
+          <motion.span
+            aria-hidden="true"
+            className="inline-flex"
+            animate={reduce ? undefined : { rotate: open ? 45 : 0 }}
+            transition={{ duration: 0.25, ease: EASE }}
+          >
+            <Share2 className="size-5" />
+          </motion.span>
+          {label}
+        </motion.button>
       ) : (
         <motion.button
           type="button"
@@ -207,7 +232,9 @@ export function ShareFanOut({
               "absolute z-50 flex gap-2",
               variant === "full"
                 ? "bottom-[calc(100%+10px)] left-1/2 -translate-x-1/2"
-                : "right-0 top-[calc(100%+8px)] flex-row-reverse",
+                : variant === "pill"
+                  ? "bottom-[calc(100%+12px)] left-0"
+                  : "right-0 top-[calc(100%+8px)] flex-row-reverse",
             )}
           >
             {options.map((option, i) => (
@@ -223,8 +250,8 @@ export function ShareFanOut({
                         opacity: 0,
                         scale: 0.5,
                         // Start gathered at the trigger, then fan into the arc.
-                        x: variant === "full" ? (mid - i) * 34 : i * 34,
-                        y: variant === "full" ? 26 : -18,
+                        x: variant === "icon" ? i * 34 : (mid - i) * 34,
+                        y: variant === "icon" ? -18 : 30,
                       }
                 }
                 animate={{
@@ -232,7 +259,12 @@ export function ShareFanOut({
                   scale: 1,
                   x: 0,
                   // Gentle arc: edge options sit a little lower/higher.
-                  y: reduce ? 0 : Math.abs(i - mid) * (variant === "full" ? 7 : -5),
+                  // Arc: middle option highest, edges lower (fan up) / mirrored for icon.
+                  y: reduce
+                    ? 0
+                    : variant === "icon"
+                      ? Math.abs(i - mid) * -5
+                      : (Math.abs(i - mid) - mid) * (variant === "pill" ? 13 : 7),
                 }}
                 exit={
                   reduce
@@ -240,18 +272,19 @@ export function ShareFanOut({
                     : {
                         opacity: 0,
                         scale: 0.5,
-                        x: variant === "full" ? (mid - i) * 34 : i * 34,
-                        y: variant === "full" ? 26 : -18,
+                        x: variant === "icon" ? i * 34 : (mid - i) * 34,
+                        y: variant === "icon" ? -18 : 30,
                         transition: { duration: 0.15 },
                       }
                 }
                 transition={{
-                  duration: 0.32,
-                  delay: reduce ? 0 : i * 0.05,
-                  ease: EASE,
+                  type: "spring",
+                  stiffness: 460,
+                  damping: 24,
+                  delay: reduce ? 0 : i * 0.055,
                 }}
                 whileTap={reduce ? undefined : { scale: 0.9 }}
-                className="flex w-16 flex-col items-center gap-1.5 rounded-2xl px-1 py-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                className="flex w-14 flex-col items-center gap-1.5 rounded-2xl px-1 py-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
               >
                 <span
                   className={cn(
@@ -261,7 +294,7 @@ export function ShareFanOut({
                 >
                   {option.icon}
                 </span>
-                <span className="rounded-full bg-navy/85 px-2 py-0.5 text-[11px] font-semibold leading-tight text-ivory backdrop-blur-sm">
+                <span title={option.label} className="whitespace-nowrap rounded-full bg-navy/85 px-2 py-0.5 text-[11px] font-semibold leading-tight text-ivory backdrop-blur-sm">
                   {option.label}
                 </span>
               </motion.button>
