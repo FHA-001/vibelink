@@ -16,6 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/use-toast";
 import { PageIn } from "@/components/motion";
+import { Tilt } from "@/components/motion/tilt";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -203,6 +204,7 @@ export default function MyCardPage() {
             <h1 className="sr-only">My Card</h1>
 
             {/* Profile Card first */}
+            <Tilt maxDeg={3}>
             <ProfileCard
               profile={profile}
               isOwner={true}
@@ -215,6 +217,7 @@ export default function MyCardPage() {
               showQR={true}
               qrUrl={qrScanUrl}
             />
+            </Tilt>
 
             {/* Card actions */}
             <div className="mt-4 grid grid-cols-2 gap-3">

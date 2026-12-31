@@ -15,6 +15,7 @@ import { PaymentPanel, authToken } from "@/components/orders/payment-panel";
 import { CheckoutSteps, OrderSuccessMark } from "@/components/orders/checkout-steps";
 import { PageIn } from "@/components/motion";
 import { ConfirmButton } from "@/components/motion/confirm-button";
+import { ConfettiLite } from "@/components/motion/confetti-lite";
 import { captureReferralCode } from "@/lib/referral";
 import { getCurrentUser, getUserProfile } from "@/lib/auth";
 import { getMyCardDesign, TIER_LABELS, type CardDesign } from "@/lib/card-design";
@@ -224,8 +225,11 @@ export default function CheckoutPage() {
             </div>
           ) : placed ? (
             <div className="space-y-4">
-              <div className="flex items-start gap-4 rounded-2xl border border-primary/40 bg-card p-4">
-                <OrderSuccessMark />
+              <div className="relative flex items-start gap-4 rounded-2xl border border-primary/40 bg-card p-4">
+                <span className="relative shrink-0">
+                  <OrderSuccessMark />
+                  <ConfettiLite key={placed.id} />
+                </span>
                 <div>
                   <h2 className="font-heading text-lg font-semibold text-navy">
                     Order {placed.reference} placed

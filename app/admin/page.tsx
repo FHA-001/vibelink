@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { fetchAdminJson } from "@/lib/auth";
 import { cn } from "@/lib/utils";
+import { AnimatedCounter } from "@/components/motion/animated-counter";
 
 type TrendPoint = { date: string; count: number };
 
@@ -95,7 +96,7 @@ function KpiCard({
   tileClass,
 }: {
   label: string;
-  value: string;
+  value: React.ReactNode;
   hint?: string;
   icon: LucideIcon;
   tileClass: string;
@@ -155,7 +156,9 @@ function StatCard({
         className={cn("absolute inset-x-0 top-0 h-1 bg-gradient-to-r", accent)}
       />
       <p className="text-xs font-medium text-muted-foreground">{label}</p>
-      <p className="mt-1 font-heading text-3xl font-semibold text-navy">{value}</p>
+      <p className="mt-1 font-heading text-3xl font-semibold text-navy">
+        {typeof value === "number" ? <AnimatedCounter value={value} /> : value}
+      </p>
       {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
     </div>
   );
@@ -379,7 +382,7 @@ export default function AdminOverviewPage() {
                 Confirmed revenue
               </dt>
               <dd className="mt-0.5 font-heading text-xl font-semibold break-words sm:text-2xl">
-                {naira(analytics.confirmedRevenueNgn)}
+                <AnimatedCounter value={analytics.confirmedRevenueNgn} format={(n) => naira(Math.round(n))} />
               </dd>
             </div>
             <div>
@@ -387,13 +390,13 @@ export default function AdminOverviewPage() {
                 Commission owed
               </dt>
               <dd className="mt-0.5 font-heading text-xl font-semibold break-words sm:text-2xl">
-                {naira(analytics.commissionOwedNgn)}
+                <AnimatedCounter value={analytics.commissionOwedNgn} format={(n) => naira(Math.round(n))} />
               </dd>
             </div>
             <div>
               <dt className="text-[11px] tracking-wide text-white/70 uppercase">Orders</dt>
               <dd className="mt-0.5 font-heading text-xl font-semibold sm:text-2xl">
-                {num(analytics.ordersCount)}
+                <AnimatedCounter value={analytics.ordersCount} />
               </dd>
             </div>
           </dl>
@@ -412,14 +415,14 @@ export default function AdminOverviewPage() {
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
           <KpiCard
             label="Total users"
-            value={num(analytics?.totalUsers ?? stats.users.total)}
+            value={<AnimatedCounter value={analytics?.totalUsers ?? stats.users.total} />}
             hint={`${num(stats.users.today)} signed up today`}
             icon={Users}
             tileClass="from-[#182D3A] to-[#2A4A5A]"
           />
           <KpiCard
             label="Card designs"
-            value={analytics ? num(analytics.cardDesigns) : "-"}
+            value={analytics ? <AnimatedCounter value={analytics.cardDesigns} /> : "-"}
             hint={
               !analytics
                 ? unavailable
@@ -432,7 +435,7 @@ export default function AdminOverviewPage() {
           />
           <KpiCard
             label="Orders"
-            value={analytics ? num(analytics.ordersCount) : "-"}
+            value={analytics ? <AnimatedCounter value={analytics.ordersCount} /> : "-"}
             hint={
               !analytics
                 ? unavailable
@@ -445,7 +448,7 @@ export default function AdminOverviewPage() {
           />
           <KpiCard
             label="Confirmed revenue"
-            value={analytics ? naira(analytics.confirmedRevenueNgn) : "-"}
+            value={analytics ? <AnimatedCounter value={analytics.confirmedRevenueNgn} format={(n) => naira(Math.round(n))} /> : "-"}
             hint={
               !analytics
                 ? unavailable
@@ -458,7 +461,7 @@ export default function AdminOverviewPage() {
           />
           <KpiCard
             label="Commission owed"
-            value={analytics ? naira(analytics.commissionOwedNgn) : "-"}
+            value={analytics ? <AnimatedCounter value={analytics.commissionOwedNgn} format={(n) => naira(Math.round(n))} /> : "-"}
             hint={
               !analytics
                 ? unavailable
@@ -471,7 +474,7 @@ export default function AdminOverviewPage() {
           />
           <KpiCard
             label="Partners"
-            value={analytics ? num(analytics.partnersCount) : "-"}
+            value={analytics ? <AnimatedCounter value={analytics.partnersCount} /> : "-"}
             hint={
               !analytics
                 ? unavailable
@@ -484,17 +487,21 @@ export default function AdminOverviewPage() {
           />
           <KpiCard
             label="Waitlist"
-            value={num(
-              analytics?.waitlistCount ??
-                stats.waitlist.nfc_card + stats.waitlist.vibetags
-            )}
+            value={
+              <AnimatedCounter
+                value={
+                  analytics?.waitlistCount ??
+                  stats.waitlist.nfc_card + stats.waitlist.vibetags
+                }
+              />
+            }
             hint={`${num(stats.waitlist.nfc_card)} NFC Card - ${num(stats.waitlist.vibetags)} VibeTags`}
             icon={Hourglass}
             tileClass="from-[#C9A52B] to-[#39A98D]"
           />
           <KpiCard
             label="Connections"
-            value={num(stats.connections.total)}
+            value={<AnimatedCounter value={stats.connections.total} />}
             hint={`${num(stats.connections.pending)} pending requests`}
             icon={Link2}
             tileClass="from-[#182D3A] to-[#39A98D]"

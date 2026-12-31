@@ -152,6 +152,7 @@ export default function AdminPartnersPage() {
       bankAccountName: editForm.bankAccountName ?? partner.bank_account_name ?? "",
       bankAccountNumber: editForm.bankAccountNumber ?? partner.bank_account_number ?? "",
       adminNote: editForm.adminNote ?? partner.admin_note ?? "",
+      code: (editForm.code ?? partner.code).trim().toUpperCase(),
     });
     setBusyId(null);
     if (!result.ok) {
@@ -162,7 +163,11 @@ export default function AdminPartnersPage() {
       });
       return;
     }
-    toast({ title: "Partner saved" });
+    const saved = (result.data as { partner?: Partner } | undefined)?.partner;
+    toast({
+      title: "Partner saved",
+      description: saved ? `Referral code: ${saved.code}` : undefined,
+    });
     setOpenPartnerId(null);
     await load();
   };
@@ -193,6 +198,7 @@ export default function AdminPartnersPage() {
       bankAccountName: partner.bank_account_name ?? "",
       bankAccountNumber: partner.bank_account_number ?? "",
       adminNote: partner.admin_note ?? "",
+      code: partner.code,
     });
   };
 
@@ -505,6 +511,32 @@ export default function AdminPartnersPage() {
                     {openPartnerId === p.id && (
                       <tr className="border-b border-border bg-muted/40">
                         <td colSpan={7} className="px-4 py-4">
+                          <div className="mb-4 max-w-sm">
+                            <Label htmlFor="edit-code">Referral code</Label>
+                            <Input
+                              id="edit-code"
+                              value={editForm.code ?? ""}
+                              onChange={(e) =>
+                                setEditForm((f) => ({
+                                  ...f,
+                                  code: e.target.value.toUpperCase().replace(/\s+/g, "-"),
+                                }))
+                              }
+                              placeholder="e.g. NETSERVICES"
+                              maxLength={32}
+                              className="mt-1 font-mono font-semibold"
+                            />
+                            {(editForm.code ?? p.code).trim().toUpperCase() !== p.code && (
+                              <p
+                                role="alert"
+                                className="mt-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-400"
+                              >
+                                Changing the code stops the old code and any referral
+                                links using it (like ?ref={p.code}) from working.
+                                Past orders keep the old code in their history.
+                              </p>
+                            )}
+                          </div>
                           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                             {editField("Customer discount %", "discountPercent", "number")}
                             {editField("Commission per card (₦)", "commissionNgn", "number")}

@@ -8,6 +8,8 @@ import { Footer } from "@/components/footer";
 import { BottomNav } from "@/components/bottom-nav";
 import { PaymentPanel, authToken } from "@/components/orders/payment-panel";
 import { PageIn, Stagger, StaggerItem } from "@/components/motion";
+import { EmptyState } from "@/components/empty-state";
+import { PackageOpen } from "lucide-react";
 import { formatNaira } from "@/lib/card-pricing";
 import {
   PAYMENT_STATUS_LABELS,
@@ -99,14 +101,18 @@ export default function OrdersPage() {
           {orders === null ? (
             <p className="text-sm text-muted-foreground">Loading your orders...</p>
           ) : orders.length === 0 ? (
-            <div className="rounded-2xl border border-border bg-card p-4">
-              <p className="text-sm text-muted-foreground">
-                {error || "No orders yet. Design your card, then order it here."}
-              </p>
-              <Link href="/checkout" className="mt-3 inline-block font-semibold text-gold">
-                Go to checkout
-              </Link>
-            </div>
+            <EmptyState
+              icon={<PackageOpen aria-hidden="true" />}
+              title={error ? "Could not load your orders" : "No orders yet"}
+              description={
+                error || "Design your card, then order it here. Your orders will show up on this page."
+              }
+              action={
+                <Link href="/checkout" className="font-semibold text-gold">
+                  Go to checkout
+                </Link>
+              }
+            />
           ) : (
             <Stagger className="space-y-6">
             {orders.map((order) => (

@@ -202,3 +202,18 @@ rates or bank details. Suspended/ended partners return valid=false.
   -> Done), animated order-placed success mark, page entrances and
   staggered cards on /partners and /orders, hover lift. All respect
   prefers-reduced-motion (framer-motion already in project).
+
+## Polish pass 3 (31 Dec 2026)
+
+- Partner referral codes are editable in admin Partners (Edit panel):
+  3-32 uppercase letters/numbers/hyphens, uniqueness + reserved codes
+  enforced server-side (requireAdmin PATCH). UI warns old codes and
+  ?ref= links stop working; past orders keep their recorded code.
+- Liquid-glass password field (matching OTP boxes) on sign-in and
+  sign-up: morphing show/hide eye, animated 5-segment strength meter.
+- More motion, all reduced-motion aware: card preview tilt on hover
+  (desktop fine-pointer only; designer front/back + My Card profile),
+  animated admin KPI/stat counters, confetti-lite burst on order
+  placed only, floating empty-state icon (orders now uses EmptyState),
+  toast slide-in with fade/scale, stronger primary-button press scale,
+  page fade kept opacity-only (transform would break the fixed nav).

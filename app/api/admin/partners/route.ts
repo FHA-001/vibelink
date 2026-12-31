@@ -286,6 +286,36 @@ export async function PATCH(request: Request) {
 
   const update: Record<string, unknown> = {};
 
+  // The referral code can be changed after generation. Existing orders
+  // keep the referral_code text recorded on them, so history is
+  // untouched; only future checkouts use the new code.
+  if (body.code !== undefined) {
+    const raw = typeof body.code === "string" ? body.code.trim().toUpperCase() : "";
+    if (RESERVED_CODES.has(raw)) {
+      return NextResponse.json({ error: "That code is reserved" }, { status: 400 });
+    }
+    const code = validateCustomCode(body.code);
+    if (!code) {
+      return NextResponse.json(
+        { error: "Code must be 3-32 letters, numbers or hyphens" },
+        { status: 400 },
+      );
+    }
+    const { data: clash, error: clashError } = await supabase
+      .from("partners")
+      .select("id")
+      .eq("code", code)
+      .neq("id", id)
+      .maybeSingle();
+    if (clashError) {
+      return NextResponse.json({ error: "Could not check the code" }, { status: 500 });
+    }
+    if (clash) {
+      return NextResponse.json({ error: "That code is already in use" }, { status: 409 });
+    }
+    update.code = code;
+  }
+
   if (body.status !== undefined) {
     if (!["active", "suspended", "ended"].includes(body.status as string)) {
       return NextResponse.json({ error: "Invalid status" }, { status: 400 });
@@ -338,6 +368,10 @@ export async function PATCH(request: Request) {
     .maybeSingle();
 
   if (error) {
+    // Unique violation: another partner took the code between check and save.
+    if (error.code === "23505") {
+      return NextResponse.json({ error: "That code is already in use" }, { status: 409 });
+    }
     console.error("Admin partner update failed:", error.code);
     return NextResponse.json({ error: "Could not save" }, { status: 500 });
   }
