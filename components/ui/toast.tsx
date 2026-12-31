@@ -22,7 +22,9 @@ function ToastViewport({ className, ...props }: ToastPrimitive.Viewport.Props) {
     <ToastPrimitive.Viewport
       data-slot="toast-viewport"
       className={cn(
-        "pointer-events-none fixed inset-x-4 bottom-4 z-50 mx-auto w-auto max-w-sm outline-none sm:right-4 sm:left-auto sm:mx-0 sm:w-full",
+        // Sit fully above the mobile bottom nav (~4.75rem + safe area) so
+        // the whole toast is visible; desktop floats bottom-right.
+        "pointer-events-none fixed inset-x-4 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-[70] mx-auto w-auto max-w-[min(24rem,calc(100vw-2rem))] outline-none sm:right-4 sm:left-auto sm:mx-0 sm:w-full md:bottom-[calc(6.5rem+env(safe-area-inset-bottom))]",
         className
       )}
       {...props}

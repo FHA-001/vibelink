@@ -239,7 +239,7 @@ export function Navigation() {
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: -6, scale: 0.98 }}
                         transition={{ duration: 0.16 }}
-                        className="absolute right-0 mt-2 w-56 origin-top-right rounded-xl border border-border bg-card p-1.5 shadow-xl"
+                        className="absolute right-0 mt-2 max-h-[calc(100dvh-6rem)] w-56 origin-top-right touch-pan-y overflow-y-auto overscroll-contain scroll-smooth rounded-xl border border-border bg-card p-1.5 shadow-xl [-webkit-overflow-scrolling:touch]"
                       >
                         {visibleAccountLinks.map((item) => (
                           <Link
@@ -319,7 +319,7 @@ export function Navigation() {
             transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
             className="overflow-hidden border-t border-border bg-background md:hidden"
           >
-            <div className="max-h-[calc(100dvh-4rem)] overflow-y-auto px-4 pb-8 pt-3">
+            <div className="max-h-[calc(100dvh-4rem)] touch-pan-y overflow-y-auto overscroll-contain scroll-smooth px-4 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-3 [-webkit-overflow-scrolling:touch]">
               <ul className="divide-y divide-border">
                 {navLinks.map((link) => (
                   <li key={link.name}>

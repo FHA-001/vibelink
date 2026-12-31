@@ -93,7 +93,7 @@ export default function OrdersPage() {
         <PageIn className="mx-auto max-w-2xl space-y-6">
           <div className="flex items-center justify-between gap-4">
             <h1 className="font-heading text-2xl font-semibold text-navy">My orders</h1>
-            <Link href="/checkout" className="font-semibold text-gold">
+            <Link href="/checkout" className="inline-flex min-h-11 items-center font-semibold text-gold">
               New order
             </Link>
           </div>
@@ -108,7 +108,7 @@ export default function OrdersPage() {
                 error || "Design your card, then order it here. Your orders will show up on this page."
               }
               action={
-                <Link href="/checkout" className="font-semibold text-gold">
+                <Link href="/checkout" className="inline-flex min-h-11 items-center font-semibold text-gold">
                   Go to checkout
                 </Link>
               }

@@ -14,6 +14,7 @@ import { toast } from "@/components/ui/use-toast";
 import { PaymentPanel, authToken } from "@/components/orders/payment-panel";
 import { CheckoutSteps, OrderSuccessMark } from "@/components/orders/checkout-steps";
 import { PageIn } from "@/components/motion";
+import { Minus, Plus } from "lucide-react";
 import { ConfirmButton } from "@/components/motion/confirm-button";
 import { ConfettiLite } from "@/components/motion/confetti-lite";
 import { captureReferralCode } from "@/lib/referral";
@@ -45,6 +46,10 @@ export default function CheckoutPage() {
   const [design, setDesign] = useState<CardDesign | null>(null);
   const [tier, setTier] = useState<CardTier>("essential");
   const [quantity, setQuantity] = useState(1);
+  // Free-typing text for the quantity box; clamped to `quantity` on blur
+  // so clearing the box or typing 2, 3 never snaps back mid-keystroke.
+  const [quantityText, setQuantityText] = useState("1");
+  const [quantityHint, setQuantityHint] = useState("");
   const [members, setMembers] = useState<TeamMember[]>(
     Array.from({ length: TEAM_MIN_CARDS }, () => ({
       displayName: "", title: "", company: "", username: "",
@@ -98,24 +103,70 @@ export default function CheckoutPage() {
     });
   }
 
+  const quantityMin = tier === "team" ? TEAM_MIN_CARDS : 1;
+  const quantityMax = tier === "team" ? 200 : SINGLE_TIER_MAX_CARDS;
+
+  function applyQuantity(count: number) {
+    setQuantity(count);
+    setQuantityText(String(count));
+    if (tier === "team") resizeMembers(count);
+  }
+
   function changeTier(t: CardTier) {
     setTier(t);
+    setQuantityHint("");
     if (t === "team") {
       const count = Math.max(quantity, TEAM_MIN_CARDS);
       setQuantity(count);
+      setQuantityText(String(count));
       resizeMembers(count);
     } else if (quantity > SINGLE_TIER_MAX_CARDS) {
       setQuantity(SINGLE_TIER_MAX_CARDS);
+      setQuantityText(String(SINGLE_TIER_MAX_CARDS));
     }
   }
 
-  function changeQuantity(value: number) {
-    const count =
-      tier === "team"
-        ? Math.min(Math.max(value, TEAM_MIN_CARDS), 200)
-        : Math.min(Math.max(value, 1), SINGLE_TIER_MAX_CARDS);
-    setQuantity(count);
-    if (tier === "team") resizeMembers(count);
+  // Typing: keep exactly what the user typed (digits only, may be empty).
+  // A valid in-range value updates the price live; anything else waits
+  // for blur, where it is clamped with a clear hint.
+  function typeQuantity(raw: string) {
+    const digits = raw.replace(/\D/g, "").slice(0, 3);
+    setQuantityText(digits);
+    setQuantityHint("");
+    const value = Number(digits);
+    if (digits && value >= quantityMin && value <= quantityMax) {
+      setQuantity(value);
+      if (tier === "team") resizeMembers(value);
+    }
+  }
+
+  function settleQuantity() {
+    const value = Number(quantityText);
+    if (!quantityText || value < quantityMin) {
+      applyQuantity(quantityMin);
+      setQuantityHint(
+        tier === "team"
+          ? `Team orders start at ${TEAM_MIN_CARDS} cards.`
+          : "Minimum 1 card.",
+      );
+    } else if (value > quantityMax) {
+      applyQuantity(quantityMax);
+      setQuantityHint(
+        tier === "team"
+          ? `Maximum ${quantityMax} cards online - contact us for more.`
+          : `Up to ${SINGLE_TIER_MAX_CARDS} cards here. For ${TEAM_MIN_CARDS} or more, choose Team above.`,
+      );
+    } else {
+      applyQuantity(value);
+      setQuantityHint("");
+    }
+  }
+
+  function stepQuantity(delta: number) {
+    const base = Number(quantityText) || quantity;
+    const next = Math.min(Math.max(base + delta, quantityMin), quantityMax);
+    applyQuantity(next);
+    setQuantityHint("");
   }
 
   const priced = useMemo(() => {
@@ -145,6 +196,12 @@ export default function CheckoutPage() {
   }
 
   async function placeOrder() {
+    const typed = Number(quantityText);
+    if (!quantityText || typed < quantityMin || typed > quantityMax) {
+      settleQuantity();
+      toast({ title: "Check the quantity", description: "We adjusted it to the allowed range." });
+      return;
+    }
     setBusy(true);
     try {
       const token = await authToken();
@@ -219,7 +276,7 @@ export default function CheckoutPage() {
               <p className="text-sm text-muted-foreground">
                 Save a card design first, then come back to order it.
               </p>
-              <Link href="/cards/design" className="mt-3 inline-block font-semibold text-gold">
+              <Link href="/cards/design" className="mt-3 inline-flex min-h-11 items-center font-semibold text-gold">
                 Design your card
               </Link>
             </div>
@@ -246,7 +303,7 @@ export default function CheckoutPage() {
                 totalNgn={placed.total_ngn}
                 onUploaded={() => router.push("/orders")}
               />
-              <Link href="/orders" className="inline-block font-semibold text-gold">
+              <Link href="/orders" className="inline-flex min-h-11 items-center font-semibold text-gold">
                 View my orders
               </Link>
             </div>
@@ -281,20 +338,45 @@ export default function CheckoutPage() {
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="quantity">Quantity</Label>
-                  <Input
-                    id="quantity"
-                    type="number"
-                    min={tier === "team" ? TEAM_MIN_CARDS : 1}
-                    max={tier === "team" ? 200 : SINGLE_TIER_MAX_CARDS}
-                    value={quantity}
-                    onChange={(e) => changeQuantity(Number(e.target.value) || 1)}
-                  />
-                  {tier !== "team" && (
-                    <p className="text-xs text-muted-foreground">
-                      Up to {SINGLE_TIER_MAX_CARDS} cards. For {TEAM_MIN_CARDS} or
-                      more, choose Team above.
-                    </p>
-                  )}
+                  <div className="flex items-stretch gap-2">
+                    <button
+                      type="button"
+                      aria-label="One fewer card"
+                      onClick={() => stepQuantity(-1)}
+                      disabled={(Number(quantityText) || quantity) <= quantityMin}
+                      className="flex min-h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-input bg-card text-navy transition-colors hover:border-primary/60 disabled:opacity-40"
+                    >
+                      <Minus className="size-4" />
+                    </button>
+                    <Input
+                      id="quantity"
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      autoComplete="off"
+                      aria-describedby="quantity-hint"
+                      className="min-h-11 w-full min-w-0 text-center text-base font-semibold"
+                      value={quantityText}
+                      onChange={(e) => typeQuantity(e.target.value)}
+                      onBlur={settleQuantity}
+                      onFocus={(e) => e.target.select()}
+                    />
+                    <button
+                      type="button"
+                      aria-label="One more card"
+                      onClick={() => stepQuantity(1)}
+                      disabled={(Number(quantityText) || quantity) >= quantityMax}
+                      className="flex min-h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-input bg-card text-navy transition-colors hover:border-primary/60 disabled:opacity-40"
+                    >
+                      <Plus className="size-4" />
+                    </button>
+                  </div>
+                  <p id="quantity-hint" role={quantityHint ? "alert" : undefined} className={`text-xs ${quantityHint ? "font-medium text-destructive" : "text-muted-foreground"}`}>
+                    {quantityHint ||
+                      (tier === "team"
+                        ? `Team orders start at ${TEAM_MIN_CARDS} cards. Type any number up to ${quantityMax}.`
+                        : `Type 1 to ${SINGLE_TIER_MAX_CARDS} cards. For ${TEAM_MIN_CARDS} or more, choose Team above.`)}
+                  </p>
                 </div>
                 {tier === "team" && (
                   <div className="space-y-3">

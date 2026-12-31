@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import { Check, Copy, Landmark, ShieldCheck } from "lucide-react";
 import { ConfirmButton } from "@/components/motion/confirm-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -8,6 +10,7 @@ import { toast } from "@/components/ui/use-toast";
 import { createClient } from "@/lib/supabase";
 import { formatNaira } from "@/lib/card-pricing";
 import { PAYMENT_BANK_DETAILS } from "@/lib/partner-orders";
+import { UBA_LOGO_DATA_URI } from "@/components/orders/uba-logo";
 
 export async function authToken(): Promise<string | null> {
   const supabase = createClient();
@@ -15,7 +18,60 @@ export async function authToken(): Promise<string | null> {
   return data.session?.access_token ?? null;
 }
 
-/** Bank-transfer instructions + receipt upload for one order. */
+function CopyButton({
+  value,
+  label,
+  dark = false,
+}: {
+  value: string;
+  label: string;
+  dark?: boolean;
+}) {
+  const [copied, setCopied] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current);
+  }, []);
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(value);
+    } catch {
+      const area = document.createElement("textarea");
+      area.value = value;
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      document.execCommand("copy");
+      area.remove();
+    }
+    setCopied(true);
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => setCopied(false), 2000);
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={copy}
+      aria-label={`Copy ${label}`}
+      className={`flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-all active:scale-95 ${
+        copied
+          ? "bg-[#2a9d8f] text-white"
+          : dark
+            ? "bg-white/15 text-white ring-1 ring-white/25 backdrop-blur hover:bg-white/25"
+            : "bg-navy/[0.06] text-navy ring-1 ring-navy/10 hover:bg-navy/10"
+      }`}
+    >
+      {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+      {copied ? "Copied" : "Copy"}
+    </button>
+  );
+}
+
+/** Premium bank-transfer card + receipt upload for one order. */
 export function PaymentPanel({
   orderId,
   reference,
@@ -53,7 +109,6 @@ export function PaymentPanel({
         title: "Receipt uploaded",
         description: "We will confirm your payment against the bank credit.",
       });
-      // Hold the success tick briefly before the parent moves on.
       setJustUploaded(true);
       await new Promise((resolve) => setTimeout(resolve, 750));
       setFile(null);
@@ -70,55 +125,121 @@ export function PaymentPanel({
   }
 
   return (
-    <div className="rounded-2xl border border-border bg-card p-4 text-left">
-      <h3 className="font-heading text-base font-semibold text-navy">
-        Pay by bank transfer
-      </h3>
-      <dl className="mt-3 space-y-1 text-sm">
-        <div className="flex justify-between gap-4">
-          <dt className="text-muted-foreground">Bank</dt>
-          <dd className="font-medium">{PAYMENT_BANK_DETAILS.bankName}</dd>
+    <div className="space-y-4 text-left">
+      {/* Executive bank card */}
+      <section
+        aria-label="Bank transfer details"
+        className="relative overflow-hidden rounded-[1.75rem] bg-gradient-to-br from-navy via-[#17394a] to-[#1d6f66] p-5 text-white shadow-2xl shadow-navy/30 ring-1 ring-white/20 sm:p-6"
+      >
+        <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 size-56 rounded-full bg-gold/25 blur-3xl" />
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 -left-10 size-56 rounded-full bg-[#2a9d8f]/40 blur-3xl" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-gold/80 to-transparent" />
+
+        <div className="relative">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white p-1.5 shadow-lg ring-1 ring-black/5">
+                <Image
+                  src={UBA_LOGO_DATA_URI}
+                  alt="UBA - United Bank for Africa"
+                  width={148}
+                  height={148}
+                  className="h-full w-full object-contain"
+                />
+              </span>
+              <div className="min-w-0">
+                <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-gold">
+                  <Landmark className="size-3.5" /> Bank transfer
+                </p>
+                <h3 className="mt-0.5 truncate font-heading text-lg font-semibold leading-tight">
+                  {PAYMENT_BANK_DETAILS.bankName}
+                </h3>
+                <p className="truncate text-xs text-white/70">United Bank for Africa</p>
+              </div>
+            </div>
+            <span className="hidden shrink-0 items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-medium text-white/85 ring-1 ring-white/20 backdrop-blur min-[400px]:flex">
+              <ShieldCheck className="size-3.5 text-gold" /> Secure
+            </span>
+          </div>
+
+          <div className="mt-6 rounded-2xl bg-white/[0.08] p-4 ring-1 ring-white/15 backdrop-blur-md">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/60">
+              Account number
+            </p>
+            <div className="mt-1.5 flex items-center justify-between gap-2">
+              <p className="min-w-0 break-all font-mono text-[1.65rem] font-bold leading-none tracking-[0.08em] sm:text-3xl">
+                {PAYMENT_BANK_DETAILS.accountNumber}
+              </p>
+              <CopyButton dark value={PAYMENT_BANK_DETAILS.accountNumber} label="account number" />
+            </div>
+            <p className="mt-3 border-t border-white/10 pt-3 text-sm">
+              <span className="text-white/60">Account name&nbsp;&nbsp;</span>
+              <span className="font-semibold tracking-wide">{PAYMENT_BANK_DETAILS.accountName}</span>
+            </p>
+          </div>
+
+          <div className="mt-3 grid gap-3 min-[480px]:grid-cols-2">
+            <div className="rounded-2xl bg-white p-4 text-navy shadow-lg">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                Amount to pay
+              </p>
+              <div className="mt-1 flex items-center justify-between gap-2">
+                <p className="min-w-0 truncate font-heading text-2xl font-bold leading-none">
+                  {formatNaira(totalNgn)}
+                </p>
+                <CopyButton value={String(totalNgn)} label="amount" />
+              </div>
+            </div>
+            <div className="rounded-2xl bg-white/[0.08] p-4 ring-1 ring-white/15 backdrop-blur-md">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/60">
+                Transfer narration
+              </p>
+              <div className="mt-1 flex items-center justify-between gap-2">
+                <p className="min-w-0 truncate font-mono text-xl font-bold leading-none tracking-wide text-gold">
+                  {reference}
+                </p>
+                <CopyButton dark value={reference} label="order reference" />
+              </div>
+            </div>
+          </div>
+
+          <p className="mt-4 text-[13px] leading-relaxed text-white/75">
+            Transfer the exact amount and use{" "}
+            <span className="font-semibold text-white">{reference}</span> as the
+            narration so we can match your payment quickly. Then upload your
+            receipt below - we confirm against the bank credit before printing.
+          </p>
         </div>
-        <div className="flex justify-between gap-4">
-          <dt className="text-muted-foreground">Account name</dt>
-          <dd className="font-medium">{PAYMENT_BANK_DETAILS.accountName}</dd>
+      </section>
+
+      {/* Receipt upload */}
+      <section className="rounded-[1.75rem] border border-border bg-card p-5 shadow-sm">
+        <div className="space-y-3">
+          <Label htmlFor={`receipt-${orderId}`} className="text-sm font-semibold text-navy">
+            Payment receipt
+            <span className="block text-xs font-normal text-muted-foreground">
+              Image or PDF, max 5 MB
+            </span>
+          </Label>
+          <Input
+            id={`receipt-${orderId}`}
+            type="file"
+            accept="image/jpeg,image/png,image/webp,application/pdf"
+            className="min-h-11 w-full max-w-full"
+            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+          />
+          <ConfirmButton
+            state={justUploaded ? "success" : busy ? "pending" : "idle"}
+            idleLabel="Upload receipt"
+            pendingLabel="Uploading..."
+            successLabel="Receipt uploaded"
+            size="default"
+            className="min-h-11 w-full sm:w-auto"
+            onClick={upload}
+            disabled={!file}
+          />
         </div>
-        <div className="flex justify-between gap-4">
-          <dt className="text-muted-foreground">Account number</dt>
-          <dd className="font-medium">{PAYMENT_BANK_DETAILS.accountNumber}</dd>
-        </div>
-        <div className="flex justify-between gap-4">
-          <dt className="text-muted-foreground">Amount</dt>
-          <dd className="font-semibold">{formatNaira(totalNgn)}</dd>
-        </div>
-        <div className="flex justify-between gap-4">
-          <dt className="text-muted-foreground">Transfer narration</dt>
-          <dd className="font-semibold">{reference}</dd>
-        </div>
-      </dl>
-      <p className="mt-3 text-sm text-muted-foreground">
-        Use your order reference as the transfer narration, then upload your
-        receipt here. We confirm payment against the bank credit before
-        printing starts.
-      </p>
-      <div className="mt-4 space-y-2">
-        <Label htmlFor={`receipt-${orderId}`}>Payment receipt (image or PDF, max 5 MB)</Label>
-        <Input
-          id={`receipt-${orderId}`}
-          type="file"
-          accept="image/jpeg,image/png,image/webp,application/pdf"
-          onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-        />
-        <ConfirmButton
-          state={justUploaded ? "success" : busy ? "pending" : "idle"}
-          idleLabel="Upload receipt"
-          pendingLabel="Uploading..."
-          successLabel="Receipt uploaded"
-          size="default"
-          onClick={upload}
-          disabled={!file}
-        />
-      </div>
+      </section>
     </div>
   );
 }
