@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AppHeader } from "@/components/app-header";
+import { Navigation } from "@/components/navigation";
+import { Footer } from "@/components/footer";
 import { BottomNav } from "@/components/bottom-nav";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,6 +14,7 @@ import { toast } from "@/components/ui/use-toast";
 import { PaymentPanel, authToken } from "@/components/orders/payment-panel";
 import { CheckoutSteps, OrderSuccessMark } from "@/components/orders/checkout-steps";
 import { PageIn } from "@/components/motion";
+import { ConfirmButton } from "@/components/motion/confirm-button";
 import { captureReferralCode } from "@/lib/referral";
 import { getCurrentUser, getUserProfile } from "@/lib/auth";
 import { getMyCardDesign, TIER_LABELS, type CardDesign } from "@/lib/card-design";
@@ -58,6 +60,7 @@ export default function CheckoutPage() {
   const [codeState, setCodeState] = useState<"idle" | "valid" | "invalid">("idle");
   const [busy, setBusy] = useState(false);
   const [placed, setPlaced] = useState<PlacedOrder | null>(null);
+  const [justPlaced, setJustPlaced] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -170,6 +173,9 @@ export default function CheckoutPage() {
         order?: PlacedOrder;
       };
       if (!res.ok || !json.order) throw new Error(json.error ?? "Could not place order");
+      // Hold the success tick briefly before the payment panel replaces the form.
+      setJustPlaced(true);
+      await new Promise((resolve) => setTimeout(resolve, 750));
       setPlaced(json.order);
       toast({ title: "Order placed", description: `Reference ${json.order.reference}` });
     } catch (err) {
@@ -183,9 +189,9 @@ export default function CheckoutPage() {
   }
 
   return (
-    <div className="page-canvas flex min-h-screen flex-col pb-24 md:pb-28">
-      <AppHeader />
-      <main id="main-content" className="flex-1 px-4 py-8 sm:px-6">
+    <div className="page-canvas flex min-h-screen flex-col">
+      <Navigation />
+      <main id="main-content" className="flex-1 px-4 pb-16 pt-24 sm:px-6 sm:pt-28">
         <PageIn className="mx-auto max-w-2xl space-y-6">
           <div>
             <h1 className="font-heading text-2xl font-semibold text-navy">Checkout</h1>
@@ -394,14 +400,23 @@ export default function CheckoutPage() {
                     </div>
                   </dl>
                 )}
-                <Button type="button" size="lg" className="w-full" onClick={placeOrder} disabled={busy || !priced}>
-                  {busy ? "Placing order..." : "Place order"}
-                </Button>
+                <ConfirmButton
+                  state={justPlaced ? "success" : busy ? "pending" : "idle"}
+                  idleLabel="Place order"
+                  pendingLabel="Placing order..."
+                  successLabel="Order placed"
+                  className="w-full"
+                  onClick={placeOrder}
+                  disabled={!priced}
+                />
               </section>
             </>
           )}
         </PageIn>
       </main>
+      <Footer />
+      {/* Clearance so the fixed BottomNav never covers the footer */}
+      <div aria-hidden="true" className="h-20 bg-navy md:h-24" />
       <BottomNav />
     </div>
   );

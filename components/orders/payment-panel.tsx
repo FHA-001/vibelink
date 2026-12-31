@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { ConfirmButton } from "@/components/motion/confirm-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/components/ui/use-toast";
@@ -29,6 +29,7 @@ export function PaymentPanel({
 }) {
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
+  const [justUploaded, setJustUploaded] = useState(false);
 
   async function upload() {
     if (!file) {
@@ -52,7 +53,11 @@ export function PaymentPanel({
         title: "Receipt uploaded",
         description: "We will confirm your payment against the bank credit.",
       });
+      // Hold the success tick briefly before the parent moves on.
+      setJustUploaded(true);
+      await new Promise((resolve) => setTimeout(resolve, 750));
       setFile(null);
+      setJustUploaded(false);
       onUploaded?.();
     } catch (err) {
       toast({
@@ -104,9 +109,15 @@ export function PaymentPanel({
           accept="image/jpeg,image/png,image/webp,application/pdf"
           onChange={(e) => setFile(e.target.files?.[0] ?? null)}
         />
-        <Button type="button" onClick={upload} disabled={busy || !file}>
-          {busy ? "Uploading..." : "Upload receipt"}
-        </Button>
+        <ConfirmButton
+          state={justUploaded ? "success" : busy ? "pending" : "idle"}
+          idleLabel="Upload receipt"
+          pendingLabel="Uploading..."
+          successLabel="Receipt uploaded"
+          size="default"
+          onClick={upload}
+          disabled={!file}
+        />
       </div>
     </div>
   );

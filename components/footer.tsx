@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Logo } from "./logo";
+import { SoundToggle } from "./motion/sound-toggle";
 
 const footerLinks = {
   Product: [
@@ -64,7 +65,10 @@ export function Footer() {
 
         <div className="mt-14 flex flex-col items-center justify-between gap-3 border-t border-ivory/15 pt-6 text-sm text-ivory/60 sm:flex-row">
           <p>© {currentYear} VibeLink. All rights reserved.</p>
-          <p>Made by FHA</p>
+          <div className="flex items-center gap-2">
+            <SoundToggle />
+            <p>Made by FHA</p>
+          </div>
         </div>
       </div>
     </footer>

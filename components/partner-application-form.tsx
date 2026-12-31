@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Check } from "lucide-react";
+import { SendButton } from "@/components/motion/send-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -13,6 +13,7 @@ const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 export function PartnerApplicationForm() {
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [justSent, setJustSent] = useState(false);
   const [error, setError] = useState("");
   const [token, setToken] = useState<string | null>(null);
   const [resetSignal, setResetSignal] = useState(0);
@@ -88,6 +89,9 @@ export function PartnerApplicationForm() {
         setResetSignal((n) => n + 1);
         return;
       }
+      // Let the paper-plane morph land before the confirmation replaces the form.
+      setJustSent(true);
+      await new Promise((resolve) => setTimeout(resolve, 700));
       setSent(true);
     } catch {
       setError("Unable to send your application. Please try again.");
@@ -215,16 +219,14 @@ export function PartnerApplicationForm() {
         </p>
       )}
 
-      <Button type="submit" size="lg" className="mt-6 w-full" disabled={busy}>
-        {busy ? (
-          <>
-            <Loader2 className="animate-spin" aria-hidden="true" />
-            Sending application...
-          </>
-        ) : (
-          "Apply to become a partner"
-        )}
-      </Button>
+      <SendButton
+        state={justSent ? "success" : busy ? "pending" : "idle"}
+        idleLabel="Apply to become a partner"
+        pendingLabel="Sending application..."
+        successLabel="Application sent"
+        size="lg"
+        className="mt-6 w-full"
+      />
     </form>
   );
 }

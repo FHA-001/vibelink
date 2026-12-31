@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
-import { Download, Edit, Settings, Users, Copy, Share2, QrCode } from "lucide-react";
+import { Download, Edit, Settings, Users, Copy, Share2, QrCode, CreditCard } from "lucide-react";
 import { getCurrentUser, getUserProfile, signOut, getMyViewStats, getMyContactDetails, Profile, ViewStats } from "@/lib/auth";
 import { ProfileCard } from "@/components/profile/profile-card";
 import { ProfileCompleteness } from "@/components/profile/profile-completeness";
@@ -227,6 +227,25 @@ export default function MyCardPage() {
                 Show QR
               </Button>
             </div>
+
+            {/* Order the physical card: the main call to action on this screen */}
+            <Link
+              href="/checkout"
+              className="card-surface lift mt-4 flex items-center justify-between gap-4 rounded-2xl p-4 shadow-md"
+            >
+              <span className="min-w-0">
+                <span className="block font-heading text-base font-semibold text-ivory">
+                  Get your physical card
+                </span>
+                <span className="mt-0.5 block text-sm text-ivory/70">
+                  Tap or scan, and your profile opens.
+                </span>
+              </span>
+              <span className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-gold">
+                <CreditCard className="size-4" aria-hidden="true" />
+                Order card
+              </span>
+            </Link>
 
             {/* My NFC card: design or edit the physical card */}
             <MyCardSection />

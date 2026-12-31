@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AppHeader } from "@/components/app-header";
+import { Navigation } from "@/components/navigation";
+import { Footer } from "@/components/footer";
 import { BottomNav } from "@/components/bottom-nav";
 import { PaymentPanel, authToken } from "@/components/orders/payment-panel";
 import { PageIn, Stagger, StaggerItem } from "@/components/motion";
@@ -84,9 +85,9 @@ export default function OrdersPage() {
   }, [load, router]);
 
   return (
-    <div className="page-canvas flex min-h-screen flex-col pb-24 md:pb-28">
-      <AppHeader />
-      <main id="main-content" className="flex-1 px-4 py-8 sm:px-6">
+    <div className="page-canvas flex min-h-screen flex-col">
+      <Navigation />
+      <main id="main-content" className="flex-1 px-4 pb-16 pt-24 sm:px-6 sm:pt-28">
         <PageIn className="mx-auto max-w-2xl space-y-6">
           <div className="flex items-center justify-between gap-4">
             <h1 className="font-heading text-2xl font-semibold text-navy">My orders</h1>
@@ -165,6 +166,9 @@ export default function OrdersPage() {
           )}
         </PageIn>
       </main>
+      <Footer />
+      {/* Clearance so the fixed BottomNav never covers the footer */}
+      <div aria-hidden="true" className="h-20 bg-navy md:h-24" />
       <BottomNav />
     </div>
   );

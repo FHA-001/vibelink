@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CheckCircle2, Loader2, MessageSquare, Send } from "lucide-react";
+import { CheckCircle2, MessageSquare } from "lucide-react";
+import { SendButton } from "@/components/motion/send-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -19,6 +20,7 @@ export function VisitorMessageForm({ username }: Props) {
   const [open, setOpen] = useState(false);
   const [sent, setSent] = useState(false);
   const [isSending, setIsSending] = useState(false);
+  const [justSent, setJustSent] = useState(false);
   const [error, setError] = useState("");
   const [token, setToken] = useState<string | null>(null);
   const [resetSignal, setResetSignal] = useState(0);
@@ -74,6 +76,9 @@ export function VisitorMessageForm({ username }: Props) {
       });
 
       if (res.ok) {
+        // Let the paper-plane morph land before the confirmation replaces the form.
+        setJustSent(true);
+        await new Promise((resolve) => setTimeout(resolve, 700));
         setSent(true);
         return;
       }
@@ -198,14 +203,12 @@ export function VisitorMessageForm({ username }: Props) {
           </p>
 
           <div className="flex items-center gap-3">
-            <Button type="submit" disabled={isSending}>
-              {isSending ? (
-                <Loader2 className="animate-spin" aria-hidden="true" />
-              ) : (
-                <Send aria-hidden="true" />
-              )}
-              Send message
-            </Button>
+            <SendButton
+              state={justSent ? "success" : isSending ? "pending" : "idle"}
+              idleLabel="Send message"
+              pendingLabel="Sending..."
+              successLabel="Message sent"
+            />
             <button
               type="button"
               onClick={() => setOpen(false)}
