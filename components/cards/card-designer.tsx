@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/components/ui/use-toast";
+import { Tilt } from "@/components/motion/tilt";
 import { cn } from "@/lib/utils";
 import { CARD_PRICES, formatNaira } from "@/lib/card-pricing";
 import {
@@ -672,6 +673,7 @@ export function CardDesigner({
 
           <div className={cn(side === "front" ? "block" : "hidden", "lg:block")}>
             <p className="mb-2 hidden text-sm font-semibold text-navy lg:block">Front</p>
+            <Tilt maxDeg={4}>
             <div ref={frontWrapRef} className="relative">
               <canvas
                 ref={frontRef}
@@ -682,6 +684,7 @@ export function CardDesigner({
               />
               {frontBox && renderLogoControls("front", frontBox)}
             </div>
+            </Tilt>
             {frontBox && (
               <p className="mt-2 text-xs text-muted-foreground">
                 Drag your logo on the card to place it. Use the minus and plus buttons to resize it.
@@ -691,6 +694,7 @@ export function CardDesigner({
 
           <div className={cn(side === "back" ? "block" : "hidden", "lg:mt-5 lg:block")}>
             <p className="mb-2 hidden text-sm font-semibold text-navy lg:block">Back</p>
+            <Tilt maxDeg={4}>
             <div ref={backWrapRef} className="relative">
               <canvas
                 ref={backRef}
@@ -701,6 +705,7 @@ export function CardDesigner({
               />
               {backBox && renderLogoControls("back", backBox)}
             </div>
+            </Tilt>
             {backBox && (
               <p className="mt-2 text-xs text-muted-foreground">
                 Drag your logo to place it on the back. Use the minus and plus buttons to resize it.

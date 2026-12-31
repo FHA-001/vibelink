@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CreditCard } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
+import { OrderButton } from "@/components/motion/order-button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getMyCardDesign, TIER_LABELS, type CardDesign } from "@/lib/card-design";
 import { CARD_PRICES, formatNaira } from "@/lib/card-pricing";
@@ -46,7 +47,7 @@ export function MyCardSection() {
           </h2>
         </div>
         <span className="rounded-full bg-primary/15 px-2.5 py-1 text-xs font-semibold text-gold">
-          Orders open soon
+          Order yours
         </span>
       </div>
 
@@ -77,9 +78,7 @@ export function MyCardSection() {
         <Link href="/cards/design" className={buttonVariants({ size: "lg" })}>
           {design ? "Edit design" : "Design your card"}
         </Link>
-        <Link href="/cards" className={buttonVariants({ variant: "outline", size: "lg" })}>
-          See options
-        </Link>
+        <OrderButton href="/checkout" label="Order card" clickedLabel="Opening checkout" />
       </div>
     </section>
   );

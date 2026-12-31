@@ -12,6 +12,7 @@ import {
   Settings,
   LogOut,
   Shield,
+  Package,
 } from "lucide-react";
 import { Logo } from "./logo";
 import { buttonVariants } from "./ui/button";
@@ -28,12 +29,14 @@ const navLinks = [
   { name: "Features", href: "/features" },
   { name: "How it works", href: "/how-it-works" },
   { name: "Cards", href: "/cards" },
+  { name: "Partners", href: "/partners" },
   { name: "About", href: "/about" },
 ];
 
 const accountLinks = [
   { name: "My Card", href: "/my-card", icon: User },
   { name: "Connections", href: "/connections", icon: Users },
+  { name: "Orders", href: "/orders", icon: Package },
   { name: "Settings", href: "/settings", icon: Settings },
 ];
 

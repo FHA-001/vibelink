@@ -1,4 +1,7 @@
+"use client";
+
 import type { ReactNode } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import { cn } from "@/lib/utils";
 
 /** Consistent empty and error state: say what is missing, then offer the next action. */
@@ -15,6 +18,7 @@ export function EmptyState({
   action?: ReactNode;
   className?: string;
 }) {
+  const reduce = useReducedMotion();
   return (
     <div
       className={cn(
@@ -23,9 +27,13 @@ export function EmptyState({
       )}
     >
       {icon && (
-        <div className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-primary/12 text-gold [&_svg]:size-6">
+        <motion.div
+          animate={reduce ? undefined : { y: [0, -6, 0] }}
+          transition={{ duration: 3.2, repeat: Infinity, ease: "easeInOut" }}
+          className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-primary/12 text-gold [&_svg]:size-6"
+        >
           {icon}
-        </div>
+        </motion.div>
       )}
       <h3 className="font-heading text-lg font-semibold">{title}</h3>
       {description && (

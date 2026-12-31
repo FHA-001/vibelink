@@ -9,13 +9,13 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-primary text-primary-foreground shadow-gold hover:bg-[#D4B13F] hover:shadow-[0_1px_0_rgb(255_255_255/0.35)_inset,0_10px_22px_-8px_rgb(201_165_43/0.7)]",
+          "bg-primary text-primary-foreground shadow-gold active:not-aria-[haspopup]:scale-[0.96] hover:bg-[#D4B13F] hover:shadow-[0_1px_0_rgb(255_255_255/0.35)_inset,0_10px_22px_-8px_rgb(201_165_43/0.7)]",
         navy:
-          "bg-navy text-ivory shadow-md hover:bg-[#223C4C] dark:bg-ivory dark:text-navy dark:hover:bg-white",
+          "bg-navy text-ivory shadow-md active:not-aria-[haspopup]:scale-[0.96] hover:bg-[#223C4C] dark:bg-ivory dark:text-navy dark:hover:bg-white",
         outline:
           "border-input bg-card text-foreground shadow-xs hover:border-primary/60 hover:bg-muted aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
         secondary:
-          "bg-secondary text-secondary-foreground hover:bg-[#46B79B] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
+          "bg-secondary text-secondary-foreground active:not-aria-[haspopup]:scale-[0.96] hover:bg-[#46B79B] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
         ghost:
           "text-foreground hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50",
         destructive:

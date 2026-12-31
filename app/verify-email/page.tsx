@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
+import { useState, useEffect, useRef, Suspense } from "react";
+import { motion, useReducedMotion } from "framer-motion";
+import { ConfirmButton } from "@/components/motion/confirm-button";
 import { Loader2, MailCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -32,6 +33,32 @@ function VerifyEmailContent() {
   const [cooldown, setCooldown] = useState(fromSignin ? 0 : RESEND_SECONDS);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const [captchaReset, setCaptchaReset] = useState(0);
+  const reduceMotion = useReducedMotion();
+  const digitRefs = useRef<Array<HTMLInputElement | null>>([]);
+
+  const setDigit = (index: number, raw: string) => {
+    const digits = raw.replace(/\D/g, "");
+    if (!digits) {
+      setCode((prev) => prev.slice(0, index) + prev.slice(index + 1));
+      return;
+    }
+    // Typing or pasting fills forward from this box.
+    const next = (code.slice(0, index) + digits).slice(0, OTP_LENGTH);
+    setCode(next);
+    digitRefs.current[Math.min(index + digits.length, OTP_LENGTH - 1)]?.focus();
+  };
+
+  const handleDigitKey = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Backspace" && !code[index] && index > 0) {
+      e.preventDefault();
+      setCode((prev) => prev.slice(0, index - 1) + prev.slice(index));
+      digitRefs.current[index - 1]?.focus();
+    }
+    if (e.key === "ArrowLeft" && index > 0) digitRefs.current[index - 1]?.focus();
+    if (e.key === "ArrowRight" && index < OTP_LENGTH - 1) {
+      digitRefs.current[index + 1]?.focus();
+    }
+  };
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -134,35 +161,61 @@ function VerifyEmailContent() {
                   )}
 
                   <div className="space-y-2">
-                    <Label htmlFor="code">Confirmation code</Label>
-                    <Input
-                      id="code"
-                      inputMode="numeric"
-                      autoComplete="one-time-code"
-                      maxLength={OTP_LENGTH}
-                      placeholder={"0".repeat(OTP_LENGTH)}
-                      value={code}
-                      onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
-                      disabled={isVerifying}
-                      className="text-center text-2xl tracking-[0.5em]"
-                    />
+                    <Label id="code-label">Confirmation code</Label>
+                    {/* Liquid glass digits over soft brand-colour glows, so the
+                        backdrop blur has something to refract. */}
+                    <div className="relative rounded-3xl px-2 py-4">
+                      <div aria-hidden="true" className="absolute inset-0 overflow-hidden rounded-3xl">
+                        <div className="absolute -left-6 -top-10 size-32 rounded-full bg-[#2A9D8F]/35 blur-2xl" />
+                        <div className="absolute -bottom-12 left-1/3 size-32 rounded-full bg-[#C9A227]/35 blur-2xl" />
+                        <div className="absolute -right-6 -top-8 size-28 rounded-full bg-[#182D3A]/25 blur-2xl dark:bg-[#2A9D8F]/25" />
+                      </div>
+                      <div
+                        role="group"
+                        aria-labelledby="code-label"
+                        className="relative flex justify-center gap-2 sm:gap-2.5"
+                      >
+                        {Array.from({ length: OTP_LENGTH }, (_, i) => (
+                          <motion.input
+                            key={i}
+                            ref={(el) => {
+                              digitRefs.current[i] = el;
+                            }}
+                            aria-label={`Digit ${i + 1} of ${OTP_LENGTH}`}
+                            inputMode="numeric"
+                            autoComplete={i === 0 ? "one-time-code" : "off"}
+                            maxLength={1}
+                            placeholder="0"
+                            value={code[i] ?? ""}
+                            onChange={(e) => setDigit(i, e.target.value)}
+                            onKeyDown={(e) => handleDigitKey(i, e)}
+                            onPaste={(e) => {
+                              e.preventDefault();
+                              setDigit(0, e.clipboardData.getData("text"));
+                            }}
+                            onFocus={(e) => e.target.select()}
+                            disabled={isVerifying}
+                            initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ delay: reduceMotion ? 0 : i * 0.06, duration: 0.35 }}
+                            className={`h-14 w-11 rounded-2xl border text-center text-2xl font-semibold text-navy shadow-[inset_0_1px_0_rgb(255_255_255/0.65),0_8px_20px_-10px_rgb(24_45_58/0.45)] backdrop-blur-xl transition-colors placeholder:text-navy/25 focus:outline-none focus:ring-2 focus:ring-[#C9A227]/70 disabled:opacity-60 sm:w-12 dark:text-ivory dark:placeholder:text-ivory/25 ${
+                              code[i]
+                                ? "border-[#2A9D8F]/50 bg-[#2A9D8F]/15 dark:bg-[#2A9D8F]/20"
+                                : "border-white/60 bg-white/40 dark:border-white/20 dark:bg-white/10"
+                            }`}
+                          />
+                        ))}
+                      </div>
+                    </div>
                   </div>
 
-                  <Button
+                  <ConfirmButton
                     type="submit"
-                    size="lg"
-                    className="w-full bg-primary hover:bg-[#D4B13F] text-primary-foreground"
-                    disabled={isVerifying}
-                  >
-                    {isVerifying ? (
-                      <>
-                        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                        Confirming...
-                      </>
-                    ) : (
-                      "Confirm email"
-                    )}
-                  </Button>
+                    state={isVerifying ? "pending" : "idle"}
+                    idleLabel="Confirm email"
+                    pendingLabel="Confirming..."
+                    className="w-full"
+                  />
 
                   <p className="text-center text-sm text-muted-foreground">
                     You can also tap the link in the email instead.

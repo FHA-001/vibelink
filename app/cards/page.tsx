@@ -5,6 +5,7 @@ import { Navigation } from "@/components/navigation";
 import { Footer } from "@/components/footer";
 import { Reveal } from "@/components/motion";
 import { WaitlistButton } from "@/components/waitlist-button";
+import { ReferralCapture } from "@/components/referral-capture";
 import { buttonVariants } from "@/components/ui/button";
 import { CARD_PRICES, formatNaira } from "@/lib/card-pricing";
 
@@ -128,6 +129,7 @@ export default function CardsPage() {
         <section className="bg-background px-4 pb-16 pt-8 sm:px-6 lg:px-8">
           <div className="mx-auto grid max-w-7xl items-center gap-10 lg:grid-cols-2 lg:gap-14">
             <Reveal>
+              <ReferralCapture />
               <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/12 px-3 py-1.5 text-xs font-semibold text-gold">
                 <Wifi className="size-3.5" aria-hidden="true" />
                 Reserve your place

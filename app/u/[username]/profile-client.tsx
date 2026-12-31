@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { ArrowLeft, Share2, MessageSquare, Edit2, Save, Tag, X, Plus, CircleCheckIcon, UserPlus } from "lucide-react";
+import { ArrowLeft, MessageSquare, Edit2, Save, Tag, X, Plus, CircleCheckIcon, UserPlus } from "lucide-react";
 import { getProfileByUsername, PublicProfile, ConnectedProfile, getCurrentUser, getConnectionStatus, getConnectionId, getConnectionNotesAndTags, upsertConnectionNote, deleteConnectionNote, getUserTags, assignTagToConnection, removeTagFromConnection, createConnectionTag, ConnectionNotesAndTags, ConnectionTag } from "@/lib/auth";
 import { PublicProfilePreview } from "@/components/profile/public-profile-preview";
 import { ProfileCard } from "@/components/profile/profile-card";
+import { ShareFanOut } from "@/components/motion/share-fan-out";
 import { Logo } from "@/components/logo";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -270,34 +271,6 @@ export function PublicProfileClient({ params }: Props) {
     }
   }, [showTagDialog]);
 
-  const handleShare = async () => {
-    const shareUrl = window.location.href;
-    
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: `${profile?.full_name} - VibeLink`,
-          text: `Check out ${profile?.full_name}'s VibeLink profile!`,
-          url: shareUrl,
-        });
-      } catch (error) {
-        console.log("Share failed:", error);
-      }
-    } else {
-      try {
-        await navigator.clipboard.writeText(shareUrl);
-        toast({ title: "Link copied", description: "The profile link is on your clipboard." });
-      } catch (error) {
-        console.error("Copy failed:", error);
-        toast({
-          title: "Could not copy the link",
-          description: "Copy it from your browser address bar instead.",
-          variant: "destructive",
-        });
-      }
-    }
-  };
-
   const handleSaveContact = () => {
     if (!profile) return;
     try {
@@ -375,14 +348,10 @@ export function PublicProfileClient({ params }: Props) {
           <Link href="/" aria-label="VibeLink home" className="rounded-lg">
             <Logo />
           </Link>
-          <button
-            type="button"
-            onClick={handleShare}
-            className="flex size-10 items-center justify-center rounded-xl text-navy transition-colors hover:bg-muted"
-            aria-label="Share profile"
-          >
-            <Share2 className="size-5" />
-          </button>
+          <ShareFanOut
+            title={profile ? `${profile.full_name} - VibeLink` : "VibeLink"}
+            text={profile ? `Check out ${profile.full_name}'s VibeLink profile!` : undefined}
+          />
         </div>
       </header>
 

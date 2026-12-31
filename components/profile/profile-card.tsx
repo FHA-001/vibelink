@@ -12,7 +12,8 @@ import { BlockDialog } from "./block-dialog";
 import { UnblockDialog } from "./unblock-dialog";
 import { ReportDialog } from "./report-dialog";
 import { QRCode } from "./qr-code";
-import { Calendar, Link as LinkIcon, Share2, QrCode as QrIcon, Edit as Pencil } from "lucide-react";
+import { Calendar, Link as LinkIcon, QrCode as QrIcon, Edit as Pencil } from "lucide-react";
+import { ShareFanOut } from "@/components/motion/share-fan-out";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/use-toast";
 import { cn } from "@/lib/utils";
@@ -37,7 +38,6 @@ export function ProfileCard({
   isOwner = false,
   showActions = true,
   onEdit,
-  onShare,
   onDownloadQR,
   showQR = false,
   qrUrl,
@@ -323,10 +323,11 @@ export function ProfileCard({
         {/* Action Buttons */}
         {showActions && isOwner && (
           <div className="mt-6 space-y-3">
-            <Button size="lg" onClick={onShare} className="w-full">
-              <Share2 aria-hidden="true" />
-              Share profile
-            </Button>
+            <ShareFanOut
+              variant="full"
+              title={`${profile.full_name} - VibeLink`}
+              text={`Check out ${profile.full_name}'s VibeLink profile!`}
+            />
             <div className="grid grid-cols-2 gap-3">
               <Button size="lg" variant="outline" onClick={onDownloadQR}>
                 <QrIcon aria-hidden="true" />
