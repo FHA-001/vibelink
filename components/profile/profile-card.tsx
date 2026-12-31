@@ -173,7 +173,7 @@ export function ProfileCard({
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-      className="overflow-hidden rounded-3xl border border-border bg-card shadow-xl"
+      className="overflow-hidden rounded-3xl border border-border/80 bg-card shadow-[0_2px_6px_rgb(24_45_58/0.06),0_28px_56px_-16px_rgb(24_45_58/0.38),0_48px_96px_-32px_rgb(201_165_43/0.28)] ring-1 ring-white/40 dark:ring-white/10"
     >
       {/* Profile Header */}
       <div className={cn("card-surface relative px-6", compact ? "pb-10 pt-6" : "pb-16 pt-10")}>
