@@ -34,6 +34,9 @@ export function OneTimeCodes() {
   const [setupNeeded, setSetupNeeded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState({ code: "", discountPercent: "10", note: "", expiresAt: "" });
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editForm, setEditForm] = useState({ code: "", discountPercent: "10", note: "", expiresAt: "" });
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const result = await fetchAdminJson<{ codes: OneTimeCode[]; setupNeeded?: boolean }>(
@@ -86,13 +89,59 @@ export function OneTimeCodes() {
     }
   };
 
-  const disable = async (id: string) => {
-    const result = await sendAdminJson("/api/admin/coupons", "PATCH", { id, action: "disable" });
-    if (result.ok) void load();
-    else {
+  const act = async (id: string, action: "disable" | "enable" | "delete") => {
+    const result = await sendAdminJson("/api/admin/coupons", "PATCH", { id, action });
+    if (result.ok) {
+      setConfirmDeleteId(null);
       toast({
-        title: "Could not disable code",
-        description: (result.data as { error?: string })?.error,
+        title:
+          action === "delete"
+            ? "Code deleted"
+            : action === "enable"
+              ? "Code re-enabled"
+              : "Code disabled",
+      });
+      void load();
+    } else {
+      toast({
+        title: "Could not update code",
+        description: (result.data as { error?: string })?.error ?? "Try again",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const startEdit = (c: OneTimeCode) => {
+    setEditingId(c.id);
+    setConfirmDeleteId(null);
+    setEditForm({
+      code: c.code,
+      discountPercent: String(c.discount_percent),
+      note: c.note ?? "",
+      expiresAt: c.expires_at ? c.expires_at.slice(0, 10) : "",
+    });
+  };
+
+  const saveEdit = async (e: React.FormEvent, c: OneTimeCode) => {
+    e.preventDefault();
+    setBusy(true);
+    const result = await sendAdminJson("/api/admin/coupons", "PATCH", {
+      id: c.id,
+      action: "edit",
+      code: editForm.code,
+      discountPercent: Number(editForm.discountPercent),
+      note: editForm.note || undefined,
+      expiresAt: editForm.expiresAt || undefined,
+    });
+    setBusy(false);
+    if (result.ok) {
+      setEditingId(null);
+      toast({ title: "Code updated", description: `${editForm.code.toUpperCase()} - ${editForm.discountPercent}% off` });
+      void load();
+    } else {
+      toast({
+        title: "Could not update code",
+        description: (result.data as { error?: string })?.error ?? "Try again",
         variant: "destructive",
       });
     }
@@ -113,7 +162,7 @@ export function OneTimeCodes() {
       )}
       <form
         onSubmit={create}
-        className="mt-4 grid gap-4 rounded-2xl border border-border bg-card p-5 sm:grid-cols-2 lg:grid-cols-5"
+        className="mt-4 grid gap-4 rounded-2xl border border-border bg-card p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-5 [&>*]:min-w-0"
       >
         <div>
           <Label htmlFor="otc-code">Code (blank = auto)</Label>
@@ -167,26 +216,115 @@ export function OneTimeCodes() {
       {codes.length > 0 && (
         <ul className="mt-4 divide-y divide-border rounded-2xl border border-border bg-card">
           {codes.map((c) => (
-            <li key={c.id} className="flex flex-wrap items-center gap-3 px-5 py-3 text-sm">
-              <span className="font-mono font-semibold">{c.code}</span>
-              <span>{c.discount_percent}% off</span>
-              <span className="text-muted-foreground">{STATUS_LABEL[c.status]}</span>
-              {c.note && <span className="text-muted-foreground">{c.note}</span>}
-              {c.expires_at && (
-                <span className="text-muted-foreground">
-                  expires {new Date(c.expires_at).toLocaleDateString("en-NG")}
-                </span>
-              )}
-              {c.status === "available" && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="ml-auto"
-                  onClick={() => void disable(c.id)}
+            <li key={c.id} className="px-4 py-3 text-sm sm:px-5">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <span className="break-all font-mono font-semibold">{c.code}</span>
+                <span>{c.discount_percent}% off</span>
+                <span className="text-muted-foreground">{STATUS_LABEL[c.status]}</span>
+                {c.note && <span className="min-w-0 break-words text-muted-foreground">{c.note}</span>}
+                {c.expires_at && (
+                  <span className="text-muted-foreground">
+                    expires {new Date(c.expires_at).toLocaleDateString("en-NG")}
+                  </span>
+                )}
+                {c.status !== "consumed" && (
+                  <span className="ml-auto flex flex-wrap gap-2">
+                    <Button type="button" variant="outline" size="sm" onClick={() => startEdit(c)}>
+                      Edit
+                    </Button>
+                    {c.status === "available" && (
+                      <Button type="button" variant="outline" size="sm" onClick={() => void act(c.id, "disable")}>
+                        Disable
+                      </Button>
+                    )}
+                    {c.status === "disabled" && (
+                      <Button type="button" variant="outline" size="sm" onClick={() => void act(c.id, "enable")}>
+                        Re-enable
+                      </Button>
+                    )}
+                    {c.status !== "reserved" &&
+                      (confirmDeleteId === c.id ? (
+                        <>
+                          <Button type="button" variant="destructive" size="sm" onClick={() => void act(c.id, "delete")}>
+                            Confirm delete
+                          </Button>
+                          <Button type="button" variant="ghost" size="sm" onClick={() => setConfirmDeleteId(null)}>
+                            Keep
+                          </Button>
+                        </>
+                      ) : (
+                        <Button type="button" variant="outline" size="sm" onClick={() => setConfirmDeleteId(c.id)}>
+                          Delete
+                        </Button>
+                      ))}
+                  </span>
+                )}
+              </div>
+
+              {editingId === c.id && (
+                <form
+                  onSubmit={(e) => void saveEdit(e, c)}
+                  className="mt-3 grid gap-3 rounded-xl border border-border bg-background p-4 sm:grid-cols-2 lg:grid-cols-5 [&>*]:min-w-0"
                 >
-                  Disable
-                </Button>
+                  {c.status === "reserved" && (
+                    <p role="alert" className="text-sm text-gold sm:col-span-2 lg:col-span-5">
+                      This code is reserved by an unpaid order, so the code and discount are
+                      locked until that order is paid, cancelled or rejected. You can change
+                      the note and expiry.
+                    </p>
+                  )}
+                  <div>
+                    <Label htmlFor={`otc-edit-code-${c.id}`}>Code</Label>
+                    <Input
+                      id={`otc-edit-code-${c.id}`}
+                      value={editForm.code}
+                      disabled={c.status === "reserved"}
+                      onChange={(e) => setEditForm((f) => ({ ...f, code: e.target.value.toUpperCase() }))}
+                      className="mt-1"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor={`otc-edit-discount-${c.id}`}>Discount %</Label>
+                    <Input
+                      id={`otc-edit-discount-${c.id}`}
+                      type="number"
+                      min={1}
+                      max={50}
+                      required
+                      disabled={c.status === "reserved"}
+                      value={editForm.discountPercent}
+                      onChange={(e) => setEditForm((f) => ({ ...f, discountPercent: e.target.value }))}
+                      className="mt-1"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor={`otc-edit-note-${c.id}`}>Note (who it is for)</Label>
+                    <Input
+                      id={`otc-edit-note-${c.id}`}
+                      value={editForm.note}
+                      onChange={(e) => setEditForm((f) => ({ ...f, note: e.target.value }))}
+                      className="mt-1"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor={`otc-edit-expiry-${c.id}`}>Expires (blank = none)</Label>
+                    <Input
+                      id={`otc-edit-expiry-${c.id}`}
+                      type="date"
+                      value={editForm.expiresAt}
+                      onChange={(e) => setEditForm((f) => ({ ...f, expiresAt: e.target.value }))}
+                      className="mt-1"
+                    />
+                  </div>
+                  <div className="flex flex-wrap items-end gap-2">
+                    <Button type="submit" size="sm" disabled={busy}>
+                      Save changes
+                    </Button>
+                    <Button type="button" variant="ghost" size="sm" onClick={() => setEditingId(null)}>
+                      Cancel
+                    </Button>
+                  </div>
+                </form>
               )}
             </li>
           ))}

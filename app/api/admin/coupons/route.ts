@@ -129,7 +129,17 @@ export async function POST(request: Request) {
   return NextResponse.json({ error: "Could not generate a unique code" }, { status: 500 });
 }
 
-/** Disable an unused code so it can never be redeemed. */
+/**
+ * Manage an existing code. Body: { id, action, ... } where action is
+ * "disable" | "enable" | "edit" | "delete".
+ *
+ * Rules: a consumed (Used) code is history - never edited or deleted.
+ * A reserved code is holding a priced order, so its code text and
+ * discount are locked (only note/expiry may change); it cannot be
+ * deleted or disabled until the order resolves and releases it.
+ * Edited codes must stay unique against partner codes and other
+ * one-time codes.
+ */
 export async function PATCH(request: Request) {
   const supabase = await requireAdmin(request);
   if (!supabase) return adminNotFound();
@@ -140,21 +150,140 @@ export async function PATCH(request: Request) {
   } catch {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
-  if (typeof body.id !== "string" || !UUID_RE.test(body.id) || body.action !== "disable") {
+  const action = body.action;
+  if (
+    typeof body.id !== "string" ||
+    !UUID_RE.test(body.id) ||
+    !["disable", "enable", "edit", "delete"].includes(String(action))
+  ) {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
-  const { data, error } = await supabase
+
+  const { data: existing, error: lookupError } = await supabase
     .from("one_time_codes")
-    .update({ status: "disabled", updated_at: new Date().toISOString() })
+    .select("*")
     .eq("id", body.id)
-    .eq("status", "available")
-    .select("id");
-  if (error) return NextResponse.json({ error: MISSING_TABLE }, { status: 500 });
-  if (!data || data.length === 0) {
+    .maybeSingle();
+  if (lookupError) return NextResponse.json({ error: MISSING_TABLE }, { status: 500 });
+  if (!existing) return NextResponse.json({ error: "Code not found" }, { status: 404 });
+  if (existing.status === "consumed") {
     return NextResponse.json(
-      { error: "Only an available code can be disabled" },
+      { error: "A used code is history and cannot be changed or deleted" },
       { status: 409 },
     );
   }
-  return NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
+
+  const now = new Date().toISOString();
+  const conflict = (error: string) => NextResponse.json({ error }, { status: 409 });
+
+  if (action === "delete") {
+    if (existing.status === "reserved") {
+      return conflict("This code is reserved by an unpaid order. Cancel or resolve that order first");
+    }
+    const { data, error } = await supabase
+      .from("one_time_codes")
+      .delete()
+      .eq("id", body.id)
+      .in("status", ["available", "disabled"])
+      .select("id");
+    if (error) return NextResponse.json({ error: MISSING_TABLE }, { status: 500 });
+    if (!data?.length) return conflict("This code can no longer be deleted");
+    return NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
+  }
+
+  if (action === "disable" || action === "enable") {
+    const from = action === "disable" ? "available" : "disabled";
+    if (existing.status !== from) {
+      return conflict(
+        action === "disable"
+          ? "Only an available code can be disabled"
+          : "Only a disabled code can be re-enabled",
+      );
+    }
+    const { data, error } = await supabase
+      .from("one_time_codes")
+      .update({ status: action === "disable" ? "disabled" : "available", updated_at: now })
+      .eq("id", body.id)
+      .eq("status", from)
+      .select("*");
+    if (error) return NextResponse.json({ error: MISSING_TABLE }, { status: 500 });
+    if (!data?.length) return conflict("Code status changed - refresh and try again");
+    return NextResponse.json({ ok: true, code: data[0] }, { headers: { "Cache-Control": "no-store" } });
+  }
+
+  // action === "edit": code text, discount %, expiry, note.
+  const reserved = existing.status === "reserved";
+  const code = optionalText(body.code, 32)?.toUpperCase().replace(/\s+/g, "-") ?? null;
+  if (!code || !CODE_RE.test(code) || RESERVED_CODES.has(code)) {
+    return NextResponse.json({ error: "That code format is not allowed" }, { status: 400 });
+  }
+  const discountPercent = body.discountPercent;
+  if (
+    typeof discountPercent !== "number" ||
+    !Number.isInteger(discountPercent) ||
+    discountPercent < 1 ||
+    discountPercent > 50
+  ) {
+    return NextResponse.json(
+      { error: "Discount must be a whole percent between 1 and 50" },
+      { status: 400 },
+    );
+  }
+  if (reserved && (code !== existing.code || discountPercent !== existing.discount_percent)) {
+    return conflict(
+      "This code is reserved by an unpaid order, so its code and discount are locked. You can still change the note and expiry",
+    );
+  }
+  const note = optionalText(body.note, 300);
+  let expiresAt: string | null = null;
+  if (body.expiresAt) {
+    const parsed = new Date(String(body.expiresAt));
+    if (Number.isNaN(parsed.getTime())) {
+      return NextResponse.json({ error: "Expiry date is not valid" }, { status: 400 });
+    }
+    // Allow keeping an already-past expiry unchanged; a new date must be future.
+    const unchanged =
+      existing.expires_at &&
+      new Date(existing.expires_at).toISOString().slice(0, 10) ===
+        parsed.toISOString().slice(0, 10);
+    if (parsed.getTime() <= Date.now() && !unchanged) {
+      return NextResponse.json({ error: "Expiry must be in the future" }, { status: 400 });
+    }
+    expiresAt = unchanged ? existing.expires_at : parsed.toISOString();
+  }
+
+  if (code !== existing.code) {
+    const { data: partnerClash } = await supabase
+      .from("partners")
+      .select("id")
+      .eq("code", code)
+      .maybeSingle();
+    if (partnerClash) return conflict("That code is already a partner referral code");
+    const { data: codeClash } = await supabase
+      .from("one_time_codes")
+      .select("id")
+      .eq("code", code)
+      .neq("id", body.id)
+      .maybeSingle();
+    if (codeClash) return conflict("That code already exists");
+  }
+
+  const { data, error } = await supabase
+    .from("one_time_codes")
+    .update({
+      code,
+      discount_percent: discountPercent,
+      note,
+      expires_at: expiresAt,
+      updated_at: now,
+    })
+    .eq("id", body.id)
+    .in("status", ["available", "reserved", "disabled"])
+    .select("*");
+  if (error) {
+    if (error.code === "23505") return conflict("That code already exists");
+    return NextResponse.json({ error: MISSING_TABLE }, { status: 500 });
+  }
+  if (!data?.length) return conflict("Code status changed - refresh and try again");
+  return NextResponse.json({ ok: true, code: data[0] }, { headers: { "Cache-Control": "no-store" } });
 }

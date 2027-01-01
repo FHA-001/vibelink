@@ -107,7 +107,7 @@ export function ContactDetailsCard() {
   return (
     <section
       aria-labelledby="contact-details-heading"
-      className="rounded-3xl border border-border bg-card p-5 shadow-md sm:p-6"
+      className="rounded-3xl border border-border bg-card p-4 shadow-md sm:p-6"
     >
       <div className="flex items-start gap-3">
         <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/15 text-gold">
@@ -126,7 +126,7 @@ export function ContactDetailsCard() {
 
       <div className="mt-5 space-y-4">
         <div className="space-y-2">
-          <Label htmlFor="contact-email" className="flex items-center gap-2">
+          <Label htmlFor="contact-email" className="flex flex-wrap items-center gap-2">
             <Mail className="size-4" aria-hidden="true" />
             Email to share
           </Label>
@@ -157,7 +157,7 @@ export function ContactDetailsCard() {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="contact-phone" className="flex items-center gap-2">
+          <Label htmlFor="contact-phone" className="flex flex-wrap items-center gap-2">
             <Phone className="size-4" aria-hidden="true" />
             Phone to share
           </Label>
@@ -186,7 +186,7 @@ export function ContactDetailsCard() {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="contact-whatsapp" className="flex items-center gap-2">
+          <Label htmlFor="contact-whatsapp" className="flex flex-wrap items-center gap-2">
             <MessageCircle className="size-4" aria-hidden="true" />
             WhatsApp number
           </Label>

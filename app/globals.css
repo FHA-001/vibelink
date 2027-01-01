@@ -206,6 +206,30 @@
   p, li {
     text-wrap: pretty;
   }
+  /* Mobile safety net (360px phones): nothing may force horizontal
+     scroll or cut words off. Long URLs/emails/codes wrap, form
+     controls shrink with their container, media never overflows. */
+  html, body {
+    max-width: 100%;
+    overflow-x: clip;
+  }
+  img, video, canvas, svg {
+    max-width: 100%;
+  }
+  input, textarea, select {
+    max-width: 100%;
+    min-width: 0;
+  }
+  p, li, label, h1, h2, h3, h4, td, th, a, span {
+    overflow-wrap: break-word;
+  }
+  @media (max-width: 480px) {
+    /* Long unbroken strings (URLs, emails, codes) wrap instead of
+       pushing the page sideways or clipping at the edge. */
+    p, li, label, td, a {
+      overflow-wrap: anywhere;
+    }
+  }
   ::selection {
     background: rgb(201 165 43 / 0.28);
     color: var(--navy);

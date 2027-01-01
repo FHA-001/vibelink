@@ -215,11 +215,11 @@ export default function SettingsPage() {
               </div>
               
               {isLoadingBlocked ? (
-                <div className="bg-card rounded-2xl p-6 flex items-center justify-center">
+                <div className="bg-card rounded-2xl p-4 sm:p-6 flex items-center justify-center">
                   <Loader2 className="w-6 h-6 animate-spin text-gold" />
                 </div>
               ) : blockedUsers.length === 0 ? (
-                <div className="bg-card rounded-2xl p-6 text-center">
+                <div className="bg-card rounded-2xl p-4 sm:p-6 text-center">
                   <UserX className="w-12 h-12 text-foreground/30 mx-auto mb-3" />
                   <p className="text-muted-foreground">No blocked users</p>
                 </div>
@@ -285,7 +285,7 @@ export default function SettingsPage() {
                 <motion.div
                   initial={{ opacity: 0, scale: 0.95 }}
                   animate={{ opacity: 1, scale: 1 }}
-                  className="bg-card rounded-2xl p-6 max-w-md w-full"
+                  className="bg-card rounded-2xl p-4 sm:p-6 max-w-md w-full"
                 >
                   <div className="flex items-center gap-3 mb-4">
                     <div className="w-12 h-12 bg-destructive/10 rounded-full flex items-center justify-center">
@@ -362,7 +362,7 @@ export default function SettingsPage() {
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="bg-primary/10 rounded-2xl p-6 text-center"
+                className="bg-primary/10 rounded-2xl p-4 sm:p-6 text-center"
               >
                 <p className="text-foreground font-medium mb-2">
                   Account Deleted Successfully

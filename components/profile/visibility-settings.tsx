@@ -123,10 +123,10 @@ function VisibilityRow({
   const { Icon } = field;
 
   return (
-    <li className="flex items-center gap-3 px-4 py-3.5 sm:gap-4 sm:px-5">
+    <li className="flex items-center gap-2.5 px-3 py-3.5 sm:gap-4 sm:px-5">
       <span
         className={cn(
-          "flex size-10 shrink-0 items-center justify-center rounded-xl transition-colors",
+          "flex size-9 shrink-0 items-center justify-center rounded-xl transition-colors sm:size-10",
           isPublic ? "bg-primary/15 text-gold" : "bg-muted text-muted-foreground"
         )}
       >
@@ -217,8 +217,8 @@ export function VisibilitySettings({ value, onChange, disabled = false }: Props)
       className="overflow-hidden rounded-3xl border border-border bg-card shadow-md"
     >
       {/* Header */}
-      <div className="card-surface px-5 py-6 sm:px-7">
-        <div className="flex items-start gap-4">
+      <div className="card-surface px-4 py-5 sm:px-7 sm:py-6">
+        <div className="flex items-start gap-3 sm:gap-4">
           <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-primary ring-1 ring-white/15">
             <ShieldCheck className="size-6" aria-hidden="true" />
           </span>

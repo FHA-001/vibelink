@@ -413,12 +413,12 @@ export default function EditProfilePage() {
       </nav>
 
       {/* Main Content */}
-      <main id="main-content" className="flex-1 flex items-center justify-center px-4 sm:px-6 py-8">
+      <main id="main-content" className="flex-1 flex items-center justify-center px-3 py-6 sm:px-6 sm:py-8">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
-          className="w-full max-w-2xl"
+          className="w-full min-w-0 max-w-2xl"
         >
           <Card>
             <CardHeader className="text-center">
@@ -435,7 +435,7 @@ export default function EditProfilePage() {
                 Update your profile information
               </CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="px-4 pt-0 sm:px-8 sm:pt-0">
               <form onSubmit={handleSubmit} className="space-y-6">
                 {/* Error Alert */}
                 {authError && (
@@ -465,9 +465,9 @@ export default function EditProfilePage() {
                 <div className="space-y-4">
                   <Label className="text-base font-semibold">Profile Photo</Label>
                   
-                  <div className="flex items-center gap-6">
+                  <div className="flex flex-wrap items-center gap-4 sm:gap-6">
                     {/* Current Avatar */}
-                    <div className="w-24 h-24 rounded-full bg-gradient-to-br from-primary to-secondary flex items-center justify-center text-navy font-semibold overflow-hidden">
+                    <div className="size-20 shrink-0 rounded-full sm:size-24 bg-gradient-to-br from-primary to-secondary flex items-center justify-center text-navy font-semibold overflow-hidden">
                       {currentPhotoUrl ? (
                         <img
                           src={currentPhotoUrl}
@@ -482,7 +482,7 @@ export default function EditProfilePage() {
                     </div>
 
                     {/* Photo Controls */}
-                    <div className="flex-1 space-y-2">
+                    <div className="min-w-0 flex-1 basis-48 space-y-2">
                       <input
                         type="file"
                         id="photo-upload"
@@ -492,7 +492,7 @@ export default function EditProfilePage() {
                         disabled={isUploadingPhoto}
                       />
                       
-                      <div className="flex gap-2">
+                      <div className="flex flex-wrap gap-2">
                         <Button
                           type="button"
                           variant="outline"
@@ -519,7 +519,7 @@ export default function EditProfilePage() {
                       </div>
 
                       {newPhotoFile && (
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <Button
                             type="button"
                             size="sm"
@@ -559,7 +559,7 @@ export default function EditProfilePage() {
 
                 {/* Username Field */}
                 <div className="space-y-2">
-                  <Label htmlFor="username" className="flex items-center gap-2">
+                  <Label htmlFor="username" className="flex flex-wrap items-center gap-2">
                     <User className="w-4 h-4" />
                     Username *
                   </Label>
@@ -606,7 +606,7 @@ export default function EditProfilePage() {
 
                 {/* Full Name Field */}
                 <div className="space-y-2">
-                  <Label htmlFor="fullName" className="flex items-center gap-2">
+                  <Label htmlFor="fullName" className="flex flex-wrap items-center gap-2">
                     <User className="w-4 h-4" />
                     Full Name *
                   </Label>
@@ -630,7 +630,7 @@ export default function EditProfilePage() {
 
                 {/* Job Title Field */}
                 <div className="space-y-2">
-                  <Label htmlFor="jobTitle" className="flex items-center gap-2">
+                  <Label htmlFor="jobTitle" className="flex flex-wrap items-center gap-2">
                     <Briefcase className="w-4 h-4" />
                     Job Title (Optional)
                   </Label>
@@ -654,7 +654,7 @@ export default function EditProfilePage() {
 
                 {/* Company/School Field */}
                 <div className="space-y-2">
-                  <Label htmlFor="companySchool" className="flex items-center gap-2">
+                  <Label htmlFor="companySchool" className="flex flex-wrap items-center gap-2">
                     <Building2 className="w-4 h-4" />
                     Company / School
                   </Label>
@@ -671,7 +671,7 @@ export default function EditProfilePage() {
 
                 {/* Bio Field */}
                 <div className="space-y-2">
-                  <Label htmlFor="bio" className="flex items-center gap-2">
+                  <Label htmlFor="bio" className="flex flex-wrap items-center gap-2">
                     <MessageSquare className="w-4 h-4" />
                     Bio (Optional)
                   </Label>
@@ -701,7 +701,7 @@ export default function EditProfilePage() {
 
                 {/* Interests Field */}
                 <div className="space-y-2">
-                  <Label htmlFor="interests" className="flex items-center gap-2">
+                  <Label htmlFor="interests" className="flex flex-wrap items-center gap-2">
                     <MessageSquare className="w-4 h-4" />
                     Interests (comma separated)
                   </Label>
@@ -721,7 +721,7 @@ export default function EditProfilePage() {
 
                 {/* Website Field */}
                 <div className="space-y-2">
-                  <Label htmlFor="website" className="flex items-center gap-2">
+                  <Label htmlFor="website" className="flex flex-wrap items-center gap-2">
                     <LinkIcon className="w-4 h-4" />
                     Website (Optional)
                   </Label>
@@ -750,7 +750,7 @@ export default function EditProfilePage() {
 
                   {SOCIAL_FIELDS.map(({ name, label, placeholder, Icon }) => (
                     <div key={name} className="space-y-2">
-                      <Label htmlFor={name} className="flex items-center gap-2 text-sm">
+                      <Label htmlFor={name} className="flex flex-wrap items-center gap-2 text-sm">
                         <Icon className="size-4 text-gold" />
                         {label}
                       </Label>
