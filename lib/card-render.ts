@@ -5,6 +5,7 @@ import {
   cardPalette,
   clampTextScale,
   hexToRgb,
+  normalizeHex,
   onColor,
   type CardDesign,
   type CardLayout,
@@ -1035,6 +1036,55 @@ function fadePalette(design: CardDesign, y: number) {
   return cardPalette(blendHex(design.accent, design.bgColor, alpha));
 }
 
+export type FrontTextField = "name" | "title" | "company";
+
+// What actually sits behind each front text line in this layout: the accent
+// colour for lines on an accent band/badge, the fade blend for the fade
+// layout, otherwise the card colour. Used for the Auto colour and for the
+// designer's readability warning.
+export function frontFieldBackgrounds(
+  design: CardDesign
+): Record<FrontTextField, string> {
+  const plan = PLANS[design.layout];
+  const fade = design.layout === "fade";
+  const subBg = plan.subOnAccent
+    ? design.accent
+    : fade
+      ? blendHex(
+          design.accent,
+          design.bgColor,
+          plan.companyY <= 300
+            ? 0
+            : (0.4 * (plan.companyY - 300)) / (H - MARGIN - 300)
+        )
+      : design.bgColor;
+  return {
+    name: plan.nameOnAccent ? design.accent : design.bgColor,
+    title: subBg,
+    company: subBg,
+  };
+}
+
+// The Auto colour for each front line, exactly as drawFront picks it.
+export function frontFieldAutoColors(
+  design: CardDesign
+): Record<FrontTextField, string> {
+  const plan = PLANS[design.layout];
+  const palette = cardPalette(design.bgColor);
+  const onAccent = onColor(design.accent);
+  const sub =
+    plan.subOnAccent
+      ? onAccent
+      : design.layout === "fade"
+        ? fadePalette(design, plan.companyY).muted
+        : palette.muted;
+  return {
+    name: plan.nameOnAccent ? onAccent : palette.text,
+    title: sub,
+    company: sub,
+  };
+}
+
 // ---------- The two sides ----------
 
 function drawFront(ctx: CanvasRenderingContext2D, o: RenderOptions) {
@@ -1063,12 +1113,12 @@ function drawFront(ctx: CanvasRenderingContext2D, o: RenderOptions) {
     font,
   });
 
-  const nameColor = plan.nameOnAccent ? onAccent : palette.text;
-  const subColor = plan.subOnAccent
-    ? onAccent
-    : fade
-      ? fadePalette(design, plan.companyY).muted
-      : palette.muted;
+  const auto = frontFieldAutoColors(design);
+  // The customer's own colour for a line wins over Auto. It is drawn exactly
+  // as chosen; the designer warns when it is hard to read, but never blocks.
+  const nameColor = normalizeHex(design.nameColor) ?? auto.name;
+  const titleColor = normalizeHex(design.titleColor) ?? auto.title;
+  const companyColor = normalizeHex(design.companyColor) ?? auto.company;
 
   drawName(ctx, design.displayName.trim() || "Your name", plan, font, nameColor);
 
@@ -1085,7 +1135,7 @@ function drawFront(ctx: CanvasRenderingContext2D, o: RenderOptions) {
       maxSize: Math.round(34 * textScale),
       minSize: 22,
       maxWidth: plan.maxWidth,
-      color: subColor,
+      color: titleColor,
     });
   }
 
@@ -1099,7 +1149,7 @@ function drawFront(ctx: CanvasRenderingContext2D, o: RenderOptions) {
       maxSize: Math.round(30 * textScale),
       minSize: 20,
       maxWidth: plan.maxWidth,
-      color: subColor,
+      color: companyColor,
     });
   }
 

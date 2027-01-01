@@ -43,6 +43,10 @@ export function cardDesignToJson(design: CardDesign): Record<string, unknown> {
     back_logo_x: Number(design.backLogoX.toFixed(4)),
     back_logo_y: Number(design.backLogoY.toFixed(4)),
     back_logo_scale: Number(design.backLogoScale.toFixed(4)),
+    text_scale: Number(design.textScale.toFixed(2)),
+    name_color: design.nameColor,
+    title_color: design.titleColor,
+    company_color: design.companyColor,
   };
 }
 

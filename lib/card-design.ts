@@ -111,6 +111,15 @@ export const ACCENT_SWATCHES: string[] = [
   "#EC4899", "#182D3A", "#0F1B24", "#5B6B75", "#B8C2CC", "#FFFFFF",
 ];
 
+// Choices offered for the name, title and company text colours. The customer
+// can also pick any colour, or leave a line on Auto (the readable colour
+// picked from the card background).
+export const TEXT_SWATCHES: string[] = [
+  "#000000", "#182D3A", "#FFFFFF", "#F8F4E9", "#C9A227", "#E0B84A",
+  "#2A9D8F", "#1D6F66", "#4CAF50", "#2E7D32", "#3B82C4", "#24508A",
+  "#7C5CBF", "#46317A", "#D6457E", "#8E1F4E", "#E76F51", "#B5452B",
+];
+
 // "#abc", "abc", "#aabbcc" all become "#AABBCC". Anything else is rejected.
 export function normalizeHex(value: string | null | undefined): string | null {
   if (!value) return null;
@@ -144,7 +153,7 @@ export function luminance(hex: string): number {
   return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
 }
 
-function contrast(a: string, b: string): number {
+export function contrastRatio(a: string, b: string): number {
   const la = luminance(a);
   const lb = luminance(b);
   const hi = Math.max(la, lb);
@@ -157,18 +166,18 @@ const PAPER = "#F8F4E9";
 const WHITE = "#FFFFFF";
 const BLACK = "#000000";
 
-// There is no user text-colour choice: the text colour is always picked here,
-// so this is the guard that keeps every colour combination readable. The
+// The automatic text colour is picked here, so this is the guard that keeps
+// every colour combination readable when no per-field colour is chosen. The
 // brand ink/paper is kept wherever it already reaches 7:1; on mid-tone
 // colours where it cannot, pure black/white takes over (the best of the four
 // is used, which is at least 5:1 on every swatch and usually 7:1 or more).
 function bestText(bg: string): string {
-  const brand = contrast(bg, INK) >= contrast(bg, PAPER) ? INK : PAPER;
-  if (contrast(bg, brand) >= 7) return brand;
+  const brand = contrastRatio(bg, INK) >= contrastRatio(bg, PAPER) ? INK : PAPER;
+  if (contrastRatio(bg, brand) >= 7) return brand;
   const strongest = [INK, PAPER, WHITE, BLACK].reduce((best, candidate) =>
-    contrast(bg, candidate) > contrast(bg, best) ? candidate : best
+    contrastRatio(bg, candidate) > contrastRatio(bg, best) ? candidate : best
   );
-  return contrast(bg, strongest) > contrast(bg, brand) ? strongest : brand;
+  return contrastRatio(bg, strongest) > contrastRatio(bg, brand) ? strongest : brand;
 }
 
 // The colour a translucent layer of `fg` over `bg` actually looks like
@@ -191,7 +200,7 @@ export function cardPalette(bg: string): {
   // Muted text starts at the usual soft alpha and firms up until it reaches
   // 4.5:1 against the background, so small lines stay readable on mid-tones.
   let alpha = darkText ? 0.92 : 0.94;
-  while (alpha < 1 && contrast(blendHex(text, bg, alpha), bg) < 4.5) {
+  while (alpha < 1 && contrastRatio(blendHex(text, bg, alpha), bg) < 4.5) {
     alpha = Math.round((alpha + 0.01) * 100) / 100;
   }
   const [r, g, b] = hexToRgb(text);
@@ -207,9 +216,9 @@ export function cardPalette(bg: string): {
 // it reaches 4.5:1; black steps in on the accents where neither does, which
 // guarantees at least 4.5:1 on any accent (black or white always clears it).
 export function onColor(hex: string): string {
-  const brand = contrast(hex, INK) >= contrast(hex, WHITE) ? INK : WHITE;
-  if (contrast(hex, brand) >= 4.5) return brand;
-  return contrast(hex, BLACK) > contrast(hex, brand) ? BLACK : brand;
+  const brand = contrastRatio(hex, INK) >= contrastRatio(hex, WHITE) ? INK : WHITE;
+  if (contrastRatio(hex, brand) >= 4.5) return brand;
+  return contrastRatio(hex, BLACK) > contrastRatio(hex, brand) ? BLACK : brand;
 }
 
 // ---------- Text and logo limits ----------
@@ -242,6 +251,11 @@ export type CardDesign = {
   showCompany: boolean;
   // Size of the name, title and company text, 0.8 to 1.3 (1 is the usual size)
   textScale: number;
+  // Colour of each front text line, "#RRGGBB", or null for Auto (the readable
+  // colour picked from whatever sits behind that line)
+  nameColor: string | null;
+  titleColor: string | null;
+  companyColor: string | null;
   // Premium only
   logoData: string | null;
   logoX: number; // centre of the logo, 0 to 1 across the card
@@ -272,6 +286,9 @@ export function defaultDesign(seed: {
     company: (seed.company ?? "").slice(0, TEXT_LIMITS.company),
     showCompany: true,
     textScale: 1,
+    nameColor: null,
+    titleColor: null,
+    companyColor: null,
     logoData: null,
     logoX: 0.2,
     logoY: 0.22,
@@ -343,6 +360,9 @@ export function cardDesignFromRow(row: Record<string, unknown>): CardDesign {
     company: typeof row.company === "string" ? row.company : "",
     showCompany: row.show_company !== false,
     textScale: clampTextScale(num(row.text_scale, 1)),
+    nameColor: normalizeHex(typeof row.name_color === "string" ? row.name_color : null),
+    titleColor: normalizeHex(typeof row.title_color === "string" ? row.title_color : null),
+    companyColor: normalizeHex(typeof row.company_color === "string" ? row.company_color : null),
     logoData,
     logoX: num(row.logo_x, 0.2),
     logoY: num(row.logo_y, 0.22),
@@ -396,21 +416,35 @@ export async function saveMyCardDesign(
     p_back_logo_scale: Number(design.backLogoScale.toFixed(4)),
   };
 
+  const missingFunction = (e: { code?: string; message?: string } | null) =>
+    !!e &&
+    (e.code === "PGRST202" ||
+      e.code === "42883" ||
+      /p_text_scale|p_name_color|p_title_color|p_company_color|Could not find the function/i.test(
+        e.message ?? ""
+      ));
+
   let { error } = await supabase.rpc("save_my_card_design", {
     ...params,
     p_text_scale: Number(clampTextScale(design.textScale).toFixed(2)),
+    p_name_color: normalizeHex(design.nameColor),
+    p_title_color: normalizeHex(design.titleColor),
+    p_company_color: normalizeHex(design.companyColor),
   });
 
-  // Until supabase/card-designs-text-scale.sql has been run, the database only
-  // knows the older save function without p_text_scale. Save everything else
-  // through that one instead of failing; the text size starts saving as soon
-  // as the SQL has run.
-  if (
-    error &&
-    (error.code === "PGRST202" ||
-      error.code === "42883" ||
-      /p_text_scale|Could not find the function/i.test(error.message ?? ""))
-  ) {
+  // Until supabase/card-designs-text-colors.sql has been run, the database
+  // only knows the save function without the text colours. Save everything
+  // else through that one instead of failing; the colours start saving as
+  // soon as the SQL has run.
+  if (missingFunction(error)) {
+    ({ error } = await supabase.rpc("save_my_card_design", {
+      ...params,
+      p_text_scale: Number(clampTextScale(design.textScale).toFixed(2)),
+    }));
+  }
+
+  // Older still: no text size either (card-designs-text-scale.sql not run).
+  if (missingFunction(error)) {
     ({ error } = await supabase.rpc("save_my_card_design", params));
   }
 

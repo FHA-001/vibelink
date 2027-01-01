@@ -28,7 +28,9 @@ import {
   TEXT_LIMITS,
   TEXT_SCALE_MAX,
   TEXT_SCALE_MIN,
+  TEXT_SWATCHES,
   TIER_LABELS,
+  contrastRatio,
   cardQrUrl,
   coerceToTier,
   normalizeHex,
@@ -39,7 +41,14 @@ import {
   type CardTier,
 } from "@/lib/card-design";
 import { clearCardDraft, saveCardDraft } from "@/lib/card-draft";
-import { renderCard, userLogoRect, type LogoSource } from "@/lib/card-render";
+import {
+  frontFieldAutoColors,
+  frontFieldBackgrounds,
+  renderCard,
+  userLogoRect,
+  type FrontTextField,
+  type LogoSource,
+} from "@/lib/card-render";
 import { CARD_FONTS, ensureCardFont } from "./card-fonts";
 import { decodeImage, downloadCardCanvas, loadBrandLogo, logoToCanvas } from "./cards-assets";
 
@@ -206,6 +215,109 @@ function ColourPicker({
   );
 }
 
+// Colour for one front text line. Auto (null) keeps the readable colour the
+// card picks from its background; choosing a swatch or any colour overrides
+// it for that line only. A hard-to-read choice warns but is never blocked.
+function TextColourPicker({
+  label,
+  value,
+  autoColor,
+  background,
+  minContrast,
+  onChange,
+}: {
+  label: string;
+  value: string | null;
+  autoColor: string;
+  background: string;
+  minContrast: number;
+  onChange: (hex: string | null) => void;
+}) {
+  const [text, setText] = useState(value ?? "");
+  const [seenValue, setSeenValue] = useState(value);
+  if (value !== seenValue) {
+    setSeenValue(value);
+    setText(value ?? "");
+  }
+
+  const hardToRead = value !== null && contrastRatio(value, background) < minContrast;
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-3">
+        <Label>{label}</Label>
+        <button
+          type="button"
+          aria-pressed={value === null}
+          onClick={() => onChange(null)}
+          className={cn(
+            "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+            value === null
+              ? "border-primary bg-primary/15 text-navy-ink"
+              : "border-border text-muted-foreground hover:text-navy-ink"
+          )}
+        >
+          Auto
+        </button>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {TEXT_SWATCHES.map((hex) => {
+          const selected = value !== null && hex.toUpperCase() === value.toUpperCase();
+          return (
+            <button
+              key={hex}
+              type="button"
+              aria-label={`${label} ${hex}`}
+              aria-pressed={selected}
+              onClick={() => onChange(hex)}
+              style={{ backgroundColor: hex }}
+              className={cn(
+                "size-8 rounded-full border-2 transition-shadow",
+                selected
+                  ? "border-navy ring-2 ring-primary/40"
+                  : "border-border"
+              )}
+            />
+          );
+        })}
+      </div>
+      <div className="flex items-center gap-2">
+        <input
+          type="color"
+          aria-label={`${label}, pick any colour`}
+          value={(value ?? normalizeHex(autoColor) ?? "#182D3A").toLowerCase()}
+          onChange={(e) => {
+            const hex = normalizeHex(e.target.value);
+            if (hex) onChange(hex);
+          }}
+          className="h-10 w-12 cursor-pointer rounded-lg border border-input bg-card p-1"
+        />
+        <Input
+          value={text}
+          maxLength={7}
+          placeholder="Auto"
+          aria-label={`${label} as a hex code`}
+          onChange={(e) => {
+            setText(e.target.value);
+            const hex = normalizeHex(e.target.value);
+            if (hex) onChange(hex);
+          }}
+          className="w-32"
+        />
+        {value === null && (
+          <span className="text-xs text-muted-foreground">Using the automatic colour</span>
+        )}
+      </div>
+      {hardToRead && (
+        <p role="status" className="rounded-xl bg-amber-500/15 p-3 text-xs leading-relaxed text-foreground">
+          This colour may be hard to read on your card. You can keep it, or pick a
+          colour that stands out more, or go back to Auto.
+        </p>
+      )}
+    </div>
+  );
+}
+
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
 const clampScale = (value: number) => Math.min(0.5, Math.max(0.05, Number(value.toFixed(3))));
 
@@ -347,6 +459,9 @@ export function CardDesigner({
               company: design.company,
               showCompany: design.showCompany,
               textScale: design.textScale,
+              nameColor: design.nameColor,
+              titleColor: design.titleColor,
+              companyColor: design.companyColor,
             }
           : { ...design, tier: "premium" }
       );
@@ -971,6 +1086,33 @@ export function CardDesigner({
               <p className="text-xs leading-relaxed text-muted-foreground">
                 Makes your name, title and company bigger or smaller on the front of the card.
               </p>
+            </div>
+
+            <div className="space-y-5">
+              <div>
+                <p className="text-sm font-medium">Text colours</p>
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                  Give each line its own colour, or leave it on Auto and the card
+                  picks a colour that stays easy to read.
+                </p>
+              </div>
+              {(
+                [
+                  ["name", "Name colour", design.nameColor, "nameColor", 3],
+                  ["title", "Title colour", design.titleColor, "titleColor", 4.5],
+                  ["company", "Company colour", design.companyColor, "companyColor", 4.5],
+                ] as const
+              ).map(([field, label, value, key, minContrast]) => (
+                <TextColourPicker
+                  key={field}
+                  label={label}
+                  value={value}
+                  autoColor={frontFieldAutoColors(design)[field as FrontTextField]}
+                  background={frontFieldBackgrounds(design)[field as FrontTextField]}
+                  minContrast={minContrast}
+                  onChange={(hex) => update(key, hex)}
+                />
+              ))}
             </div>
           </section>
 
