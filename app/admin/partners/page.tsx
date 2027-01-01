@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/use-toast";
 import { AdminShell } from "@/components/admin/admin-shell";
+import { OneTimeCodes } from "@/components/admin/one-time-codes";
 import { fetchAdminJson, sendAdminJson } from "@/lib/auth";
 
 type Application = {
@@ -586,6 +587,8 @@ export default function AdminPartnersPage() {
           </div>
         )}
       </section>
+
+      <OneTimeCodes />
     </AdminShell>
   );
 }

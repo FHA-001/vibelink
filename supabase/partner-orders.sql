@@ -3,8 +3,8 @@
 -- ============================================
 -- Foundation for the referral partner programme and card orders.
 -- Standard terms: customer gets 10% off card price with a partner code;
--- partner earns ₦1,000 per delivered card, ₦1,500 per card after their
--- 50th eligible sale (later sales only, never backdated). Team orders
+-- partner earns commission per delivered card, rising after their
+-- 25th eligible sale (later sales only, never backdated). Team orders
 -- (min 5 cards) are eligible per card like any other order.
 -- Per-partner values live on the partners row so one partner can be
 -- suspended or put on different terms without a code change.
@@ -54,7 +54,7 @@ create table if not exists public.partners (
   commission_ngn integer not null default 1000 check (commission_ngn >= 0),
   commission_tier2_ngn integer not null default 1500
     check (commission_tier2_ngn >= 0),
-  tier2_threshold integer not null default 50 check (tier2_threshold >= 0),
+  tier2_threshold integer not null default 25 check (tier2_threshold >= 0),
   -- Bank details are collected after approval only, never on the public form.
   bank_name text check (bank_name is null or char_length(bank_name) <= 120),
   bank_account_name text

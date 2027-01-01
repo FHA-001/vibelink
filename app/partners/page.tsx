@@ -20,13 +20,13 @@ const BENEFITS = [
   },
   {
     icon: HandCoins,
-    title: "₦1,000 commission per card",
-    body: "You earn ₦1,000 for every eligible card sold with your code, paid after the card is delivered.",
+    title: "Earn on every card",
+    body: "You earn commission on every eligible card sold with your code, paid after the card is delivered. Exact rates are shared with you when you are approved.",
   },
   {
     icon: TrendingUp,
-    title: "₦1,500 after 50 sales",
-    body: "Once you pass 50 eligible card sales, your commission rises to ₦1,500 per card for every sale after that.",
+    title: "Earn more as you grow",
+    body: "After your first 25 customers, your commission per card rises for every sale after that.",
   },
   {
     icon: Building2,

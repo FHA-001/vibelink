@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from "crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { consumeOneTimeCode } from "./one-time-codes";
 
 // Server-only Paystack helpers. The secret key never leaves the
 // server; the browser only receives an authorization_url to redirect
@@ -173,11 +174,18 @@ export async function confirmOrderFromPaystack(
   if (!order) return { outcome: "rejected", reason: "Order not found" };
 
   const orderReference = String(order.reference);
-  if (txn.amount !== Number(order.total_ngn) * 100) {
-    console.error("Paystack amount mismatch for order", orderReference);
-    return { outcome: "rejected", reason: "Amount does not match order total" };
+  // Faisal may toggle "customer bears the fee" in Paystack, in which
+  // case the amount paid is the order total PLUS Paystack's fee.
+  // Accept anything at or above the order total and record the
+  // difference as the fee; underpayment is still rejected.
+  const expectedKobo = Number(order.total_ngn) * 100;
+  if (txn.amount < expectedKobo) {
+    console.error("Paystack underpayment for order", orderReference);
+    return { outcome: "rejected", reason: "Amount is less than the order total" };
   }
+  const feeNgn = Math.round((txn.amount - expectedKobo) / 100);
   if (order.payment_status === "confirmed") {
+    await consumeOneTimeCode(supabase, order.id as string);
     return { outcome: "already_confirmed", orderReference };
   }
   if (order.payment_status === "refunded") {
@@ -190,6 +198,8 @@ export async function confirmOrderFromPaystack(
     paid_at: txn.paid_at ?? now,
     payment_reference: txn.reference,
     payment_method: "paystack",
+    payment_amount_ngn: Math.round(txn.amount / 100),
+    payment_fee_ngn: feeNgn,
     payment_rejected_reason: null,
     updated_at: now,
   };
@@ -200,9 +210,15 @@ export async function confirmOrderFromPaystack(
     .eq("id", order.id as string)
     .in("payment_status", ["awaiting_receipt", "receipt_uploaded", "rejected"])
     .select("id");
-  if (update.error && /payment_method/.test(update.error.message ?? "")) {
-    // supabase/paystack.sql not run yet - confirm without the column.
+  if (
+    update.error &&
+    /payment_method|payment_amount_ngn|payment_fee_ngn/.test(update.error.message ?? "")
+  ) {
+    // supabase/paystack.sql / one-time-codes.sql not run yet -
+    // confirm without the optional columns.
     delete patch.payment_method;
+    delete patch.payment_amount_ngn;
+    delete patch.payment_fee_ngn;
     update = await supabase
       .from("orders")
       .update(patch)
@@ -215,7 +231,11 @@ export async function confirmOrderFromPaystack(
     return { outcome: "rejected", reason: "Could not confirm order" };
   }
   if (!update.data || update.data.length === 0) {
+    // Lost the race to the other confirmer; consuming is idempotent.
+    await consumeOneTimeCode(supabase, order.id as string);
     return { outcome: "already_confirmed", orderReference };
   }
+  // Payment is confirmed - only now is a one-time code consumed.
+  await consumeOneTimeCode(supabase, order.id as string);
   return { outcome: "confirmed", orderReference };
 }

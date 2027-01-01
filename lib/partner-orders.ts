@@ -31,7 +31,7 @@ export const STANDARD_PARTNER_TERMS = {
   discountPercent: 10,
   commissionNgn: 1000,
   commissionTier2Ngn: 1500,
-  tier2Threshold: 50,
+  tier2Threshold: 25,
 } as const;
 
 export type PartnerTerms = {

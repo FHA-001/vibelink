@@ -18,6 +18,11 @@ import {
   type CardTier,
 } from "@/lib/partner-orders";
 import { CARD_PRICES } from "@/lib/card-pricing";
+import {
+  findUsableOneTimeCode,
+  releaseOneTimeCode,
+  reserveOneTimeCode,
+} from "@/lib/one-time-codes";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -199,6 +204,7 @@ export async function POST(request: Request) {
   // Referral code: validated server-side, discount from the partner row.
   const referralCode = optionalText(body.referralCode, 32)?.toUpperCase() ?? null;
   let partnerId: string | null = null;
+  let oneTimeCodeId: string | null = null;
   let discountPercent = 0;
   let selfPurchase = false;
   if (referralCode) {
@@ -208,8 +214,16 @@ export async function POST(request: Request) {
       .eq("code", referralCode)
       .maybeSingle();
     if (!partner || partner.status !== "active") {
-      return NextResponse.json({ error: "That referral code is not valid" }, { status: 400 });
-    }
+      // Not a partner code - maybe an admin one-time coupon. It is
+      // only RESERVED here; it is consumed when payment is confirmed,
+      // so a fake receipt upload can never burn it.
+      const oneTime = await findUsableOneTimeCode(supabase, referralCode);
+      if (!oneTime) {
+        return NextResponse.json({ error: "That referral code is not valid" }, { status: 400 });
+      }
+      oneTimeCodeId = oneTime.id;
+      discountPercent = oneTime.discount_percent;
+    } else {
     partnerId = partner.id as string;
     discountPercent = partner.discount_percent as number;
     // Clause 4.3: partner/staff buying for themselves - discount yes,
@@ -218,6 +232,7 @@ export async function POST(request: Request) {
       typeof partner.email === "string" &&
       typeof user.email === "string" &&
       partner.email.toLowerCase() === user.email.toLowerCase();
+    }
   }
 
   let priced;
@@ -282,6 +297,24 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Could not create your order" }, { status: 500 });
   }
 
+  // Atomically hold the one-time code for this order. If another
+  // order grabbed it first, cancel this order - the discount must
+  // never be honoured twice.
+  if (oneTimeCodeId) {
+    const reserved = await reserveOneTimeCode(
+      supabase,
+      oneTimeCodeId,
+      order.id as string,
+    );
+    if (!reserved) {
+      await supabase.from("orders").delete().eq("id", order.id);
+      return NextResponse.json(
+        { error: "That code has just been used. Please remove it and try again." },
+        { status: 409 },
+      );
+    }
+  }
+
   const { error: cardsError } = await supabase.from("order_cards").insert(
     cards.map((card) => ({
       order_id: order.id,
@@ -297,6 +330,7 @@ export async function POST(request: Request) {
   );
   if (cardsError) {
     console.error("Order cards create failed:", cardsError.code);
+    await releaseOneTimeCode(supabase, order.id as string);
     await supabase.from("orders").delete().eq("id", order.id);
     return NextResponse.json({ error: "Could not create your order" }, { status: 500 });
   }

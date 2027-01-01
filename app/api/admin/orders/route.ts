@@ -2,6 +2,10 @@ import { NextResponse } from "next/server";
 import { requireAdmin, adminNotFound } from "@/lib/admin-server";
 import { UUID_RE, optionalText } from "@/lib/orders-server";
 import {
+  consumeOneTimeCode,
+  releaseOneTimeCode,
+} from "@/lib/one-time-codes";
+import {
   PAYMENT_RECEIPTS_BUCKET,
   commissionRateForSale,
 } from "@/lib/partner-orders";
@@ -255,6 +259,20 @@ export async function PATCH(request: Request) {
     (action === "fulfilment_status" && patch.fulfilment_status === "cancelled")
   ) {
     await voidCommission(supabase, orderId);
+  }
+
+  // One-time codes: consumed ONLY on confirmed payment (here, admin
+  // verified the bank credit). Rejected/cancelled/refunded releases
+  // the reservation so the code can be used again.
+  if (action === "confirm_payment") {
+    await consumeOneTimeCode(supabase, orderId);
+  }
+  if (
+    action === "reject_payment" ||
+    action === "refund" ||
+    (action === "fulfilment_status" && patch.fulfilment_status === "cancelled")
+  ) {
+    await releaseOneTimeCode(supabase, orderId);
   }
 
   return NextResponse.json(
