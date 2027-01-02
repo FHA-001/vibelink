@@ -39,7 +39,7 @@ const TIERS = [
     features: [
       "Everything in Essential",
       "Upload your logo and place it on the front, the back, or both",
-      "19 layouts and 10 fonts",
+      "30 layouts and 10 fonts",
       "Any colour for the whole card, from a colour grid or your own hex code",
       "Premium presentation box",
     ],

@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, Download, ImagePlus, Loader2, Minus, Plus, Save, Trash2 } from "lucide-react";
+import { Check, Download, ImagePlus, Loader2, Minus, Plus, Save, ShoppingBag, Trash2 } from "lucide-react";
 import { QRCodeCanvas } from "qrcode.react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -41,6 +42,7 @@ import {
   type CardTier,
 } from "@/lib/card-design";
 import { clearCardDraft, saveCardDraft } from "@/lib/card-draft";
+import { addToCart, cartDesignCount } from "@/lib/order-cart";
 import {
   frontFieldAutoColors,
   frontFieldBackgrounds,
@@ -80,7 +82,7 @@ const TIER_SUMMARY: Record<CardTier, string[]> = {
   ],
   premium: [
     "Your logo on the front, the back or both",
-    "19 layouts and 10 fonts",
+    "30 layouts and 10 fonts",
     "Any colour for the whole card",
   ],
 };
@@ -338,6 +340,18 @@ export function CardDesigner({
   const [dirty, setDirty] = useState(restoredDraft);
   const [userLogo, setUserLogo] = useState<LogoSource | null>(null);
   const [uploading, setUploading] = useState(false);
+  // Different designs already added to this order (multi-design cart).
+  // Admin prepared-card mode and hidePricing never show the order button.
+  const showAddToOrder = !onSaveDesign && !hidePricing;
+  // Read the cart after hydration (server snapshot is 0), then keep the
+  // count in state as designs are added from this page.
+  const storedCartCount = useSyncExternalStore(
+    () => () => {},
+    () => (showAddToOrder ? cartDesignCount() : 0),
+    () => 0,
+  );
+  const [addedCartCount, setAddedCartCount] = useState<number | null>(null);
+  const cartCount = addedCartCount ?? storedCartCount;
   // On a phone only one side of the card shows at a time, so the preview stays small
   const [side, setSide] = useState<Side>("front");
 
@@ -607,6 +621,35 @@ export function CardDesigner({
       e.preventDefault();
     },
   });
+
+  // Add this design to the order without leaving the designer, so the
+  // customer can design another card and check out with all of them
+  // together for one delivery fee.
+  const handleAddToOrder = () => {
+    if (!design.displayName.trim()) {
+      toast({
+        title: "Add the name for your card",
+        description: "The name is the main line on the front.",
+        variant: "destructive",
+      });
+      return;
+    }
+    const result = addToCart(design);
+    setAddedCartCount(cartDesignCount(result.lines));
+    if (!result.ok) {
+      toast({
+        title: "Could not add this design",
+        description: result.error,
+        variant: "destructive",
+      });
+      return;
+    }
+    toast({
+      title: result.merged ? "Quantity updated in your order" : "Added to your order",
+      description:
+        "Design another card and add it too, or go to checkout. All your designs are delivered together for one delivery fee.",
+    });
+  };
 
   const handleSave = async () => {
     // Not signed in: keep the design in this browser and send the visitor to sign in.
@@ -927,7 +970,7 @@ export function CardDesigner({
                   </div>
                 </div>
                 <p className="rounded-xl bg-primary/10 p-3 text-xs leading-relaxed text-foreground">
-                  Want your own logo, 19 layouts, 10 fonts and any colour for the whole card? Choose
+                  Want your own logo, 30 layouts, 10 fonts and any colour for the whole card? Choose
                   Premium above.
                 </p>
               </>
@@ -1157,6 +1200,43 @@ export function CardDesigner({
               )}
               {saveLabel ?? (dirty ? "Save my design" : "Save design")}
             </Button>
+
+            {showAddToOrder && (
+              <div className="space-y-3">
+                <Button
+                  type="button"
+                  size="lg"
+                  variant="outline"
+                  className="w-full"
+                  onClick={handleAddToOrder}
+                >
+                  <ShoppingBag aria-hidden="true" />
+                  Add this design to my order
+                </Button>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  Ordering more than one design? Add this one, design the next
+                  card, add that too, then check out once. One delivery fee
+                  covers the whole order.
+                </p>
+                {cartCount > 0 && (
+                  <Link
+                    href="/checkout"
+                    className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary/10 px-4 text-sm font-semibold text-navy-ink transition-colors hover:bg-primary/20"
+                  >
+                    Go to checkout
+                    <span
+                      aria-label={`${cartCount} ${cartCount === 1 ? "design" : "designs"} in your order`}
+                      className="flex min-w-6 items-center justify-center rounded-full bg-primary px-1.5 py-0.5 text-xs font-bold text-primary-foreground"
+                    >
+                      {cartCount}
+                    </span>
+                    <span className="font-normal text-muted-foreground">
+                      {cartCount === 1 ? "design" : "designs"} in your order
+                    </span>
+                  </Link>
+                )}
+              </div>
+            )}
 
             {isAdmin && (
               <div className="grid grid-cols-2 gap-3">

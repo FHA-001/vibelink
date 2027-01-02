@@ -19,49 +19,123 @@ export const TIER_LABELS: Record<CardTier, string> = {
 
 // ---------- Layouts ----------
 
-export const ESSENTIAL_LAYOUTS = ["classic", "centered", "bold"] as const;
+// The layouts a customer can pick today: 3 on Essential, all 30 on Premium.
+// PREMIUM_LAYOUTS is the Premium-only part of that list, so the Premium
+// picker shows LAYOUTS (Essential layouts included).
+export const ESSENTIAL_LAYOUTS = ["classic", "centered", "executive"] as const;
 export const PREMIUM_LAYOUTS = [
   "split",
-  "minimal",
   "stripe",
   "frame",
-  "banner",
   "mirror",
   "spotlight",
   "wave",
   "panel",
   "ribbon",
-  "dots",
-  "badge",
   "ripple",
-  "fade",
   "corners",
-  "duo",
+  "arch",
+  "orbit",
+  "monogram",
+  "sidebar",
+  "topbanner",
+  "horizon",
+  "crest",
+  "duotone",
+  "chevron",
+  "laurel",
+  "sweepwave",
+  "cornercurve",
+  "elegant",
+  "bottomwaves",
+  "chevronpanel",
+  "curveduo",
+  "hexagon",
 ] as const;
 export const LAYOUTS = [...ESSENTIAL_LAYOUTS, ...PREMIUM_LAYOUTS] as const;
-export type CardLayout = (typeof LAYOUTS)[number];
+export type SelectableLayout = (typeof LAYOUTS)[number];
 
+// Layouts that are no longer offered in the picker. Designs already saved
+// with one of these must keep rendering and re-saving exactly as they are,
+// so they stay in the type, the renderer and the database check.
+export const LEGACY_LAYOUTS = [
+  "bold",
+  "minimal",
+  "banner",
+  "dots",
+  "badge",
+  "fade",
+  "duo",
+  "swiss",
+  "slash",
+  "mesh",
+  "luxe",
+  "facets",
+  "pinstripe",
+  "column",
+  "halftone",
+  "keyline",
+  "scallop",
+  "goldcurve",
+] as const;
+export type LegacyLayout = (typeof LEGACY_LAYOUTS)[number];
+
+export const ALL_LAYOUTS = [...LAYOUTS, ...LEGACY_LAYOUTS] as const;
+export type CardLayout = (typeof ALL_LAYOUTS)[number];
+
+// Covers every layout id, selectable and legacy, so the admin print queue
+// can still name a saved design that uses a retired layout.
 export const LAYOUT_LABELS: Record<CardLayout, string> = {
   classic: "Classic",
   centered: "Centered",
-  bold: "Bold",
+  executive: "Executive",
   split: "Split",
-  minimal: "Minimal",
   stripe: "Stripe",
   frame: "Frame",
-  banner: "Banner",
   mirror: "Mirror",
   spotlight: "Spotlight",
   wave: "Wave",
-  panel: "Panel",
+  panel: "Reverse Split",
   ribbon: "Ribbon",
+  ripple: "Ripple",
+  corners: "Corners",
+  swiss: "Swiss",
+  slash: "Slash",
+  arch: "Arch",
+  orbit: "Orbit",
+  mesh: "Mesh",
+  luxe: "Luxe",
+  monogram: "Monogram",
+  sidebar: "Sidebar",
+  topbanner: "Top Banner",
+  horizon: "Horizon",
+  facets: "Facets",
+  pinstripe: "Pinstripe",
+  crest: "Crest",
+  duotone: "Duotone",
+  column: "Column",
+  halftone: "Halftone",
+  chevron: "Chevron",
+  laurel: "Laurel",
+  keyline: "Keyline",
+  sweepwave: "Sweep Wave",
+  scallop: "Scallop Edge",
+  goldcurve: "Gold Curve",
+  cornercurve: "Corner Curve",
+  elegant: "Elegant Split",
+  bottomwaves: "Bottom Waves",
+  chevronpanel: "Chevron Panel",
+  curveduo: "Curve Duo",
+  hexagon: "Hexagon Frame",
+  bold: "Bold",
+  minimal: "Minimal",
+  banner: "Banner",
   dots: "Dots",
   badge: "Badge",
-  ripple: "Ripple",
   fade: "Fade",
-  corners: "Corners",
   duo: "Duo",
 };
+export const ALL_LAYOUT_LABELS = LAYOUT_LABELS;
 
 // ---------- Fonts ----------
 
@@ -315,7 +389,12 @@ export function coerceToTier(design: CardDesign, tier: CardTier): CardDesign {
   return {
     ...design,
     tier,
-    layout: inList(ESSENTIAL_LAYOUTS, design.layout) ? design.layout : "classic",
+    // "bold" was an Essential layout before it was retired, so a saved
+    // Essential design using it keeps it instead of being redrawn.
+    layout:
+      inList(ESSENTIAL_LAYOUTS, design.layout) || design.layout === "bold"
+        ? design.layout
+        : "classic",
     font: inList(ESSENTIAL_FONTS, design.font) ? design.font : "modern",
     bgColor: essentialBackgrounds.includes(design.bgColor)
       ? design.bgColor
@@ -351,7 +430,7 @@ export function cardDesignFromRow(row: Record<string, unknown>): CardDesign {
   const logoData = typeof row.logo_data === "string" && row.logo_data ? row.logo_data : null;
   return {
     tier: pick(row.tier, CARD_TIERS, "essential"),
-    layout: pick(row.layout, LAYOUTS, "classic"),
+    layout: pick(row.layout, ALL_LAYOUTS, "classic"),
     font: pick(row.font, FONT_KEYS, "modern"),
     bgColor: normalizeHex(typeof row.bg_color === "string" ? row.bg_color : null) ?? "#FBF8F0",
     accent: normalizeHex(typeof row.accent_color === "string" ? row.accent_color : null) ?? "#2A9D8F",

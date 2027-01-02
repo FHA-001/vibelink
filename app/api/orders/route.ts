@@ -19,6 +19,14 @@ import {
 } from "@/lib/partner-orders";
 import { CARD_PRICES } from "@/lib/card-pricing";
 import {
+  MAX_CART_CARDS,
+  MAX_CART_LINES,
+  MAX_LINE_QUANTITY,
+  designToSnapshot,
+  validateDesignInput,
+} from "@/lib/order-cart";
+import type { CardDesign } from "@/lib/card-design";
+import {
   findUsableOneTimeCode,
   releaseOneTimeCode,
   reserveOneTimeCode,
@@ -55,6 +63,51 @@ function parseCards(value: unknown, quantity: number): CardInput[] | null {
   return cards;
 }
 
+type OrderLine = { design: CardDesign; quantity: number };
+
+/**
+ * Multi-design lines from the order cart: up to MAX_CART_LINES different
+ * designs (all the customer's own, Essential/Premium only), 1-4 copies
+ * of each, MAX_CART_CARDS cards in total. Every design is validated
+ * server-side; nothing about tier, layout, colours or logo is trusted
+ * from the browser. Returns an error message instead of lines.
+ */
+function parseLines(value: unknown): { lines: OrderLine[] } | { error: string } {
+  if (!Array.isArray(value) || value.length === 0) {
+    return { error: "Add at least one design to your order" };
+  }
+  if (value.length > MAX_CART_LINES) {
+    return { error: `One order can hold up to ${MAX_CART_LINES} different designs` };
+  }
+  const lines: OrderLine[] = [];
+  let total = 0;
+  for (const entry of value) {
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+      return { error: "One of the card designs is missing" };
+    }
+    const row = entry as Record<string, unknown>;
+    const quantity = row.quantity;
+    if (
+      typeof quantity !== "number" ||
+      !Number.isInteger(quantity) ||
+      quantity < 1 ||
+      quantity > MAX_LINE_QUANTITY
+    ) {
+      return {
+        error: `Each design can have 1 to ${MAX_LINE_QUANTITY} copies in one order`,
+      };
+    }
+    const validated = validateDesignInput(row.design);
+    if (!validated.ok) return { error: validated.error };
+    total += quantity;
+    lines.push({ design: validated.design, quantity });
+  }
+  if (total > MAX_CART_CARDS) {
+    return { error: `One order can hold up to ${MAX_CART_CARDS} cards` };
+  }
+  return { lines };
+}
+
 /** The signed-in customer's own orders, newest first, with their cards. */
 export async function GET(request: Request) {
   const auth = await requireUser(request);
@@ -84,9 +137,12 @@ export async function GET(request: Request) {
 }
 
 /**
- * Create an order from the customer's saved design. Account required.
- * Essential/Premium: quantity of the saved design. Team: min 5 cards,
- * one entry per person, all using the saved (Premium-level) design.
+ * Create an order. Account required. Three shapes:
+ * - lines: several different designs from the order cart in ONE order
+ *   (each design validated and snapshotted per card, one delivery fee).
+ * - Essential/Premium: quantity of the customer's saved design.
+ * - Team: min 5 cards, one entry per person, all using the saved
+ *   (Premium-level) design.
  * Payment is manual bank transfer - the order starts awaiting_receipt.
  */
 export async function POST(request: Request) {
@@ -101,26 +157,38 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
 
+  // Multi-design cart order, or the existing single saved-design order.
+  let lines: OrderLine[] | null = null;
+  if (body.lines !== undefined) {
+    const parsed = parseLines(body.lines);
+    if ("error" in parsed) {
+      return NextResponse.json({ error: parsed.error }, { status: 400 });
+    }
+    lines = parsed.lines;
+  }
+
   const tier = body.tier as CardTier;
-  if (!TIERS.includes(tier)) {
-    return NextResponse.json({ error: "Choose a card type" }, { status: 400 });
-  }
   const quantity = body.quantity;
-  if (typeof quantity !== "number" || !Number.isInteger(quantity) || quantity < 1 || quantity > 200) {
-    return NextResponse.json({ error: "Invalid quantity" }, { status: 400 });
-  }
-  if (tier === "team" && quantity < TEAM_MIN_CARDS) {
-    return NextResponse.json(
-      { error: `Team orders need at least ${TEAM_MIN_CARDS} cards` },
-      { status: 400 },
-    );
-  }
-  // Essential/Premium are single-person cards; 5+ is a Team order.
-  if (tier !== "team" && quantity > SINGLE_TIER_MAX_CARDS) {
-    return NextResponse.json(
-      { error: `For ${TEAM_MIN_CARDS} or more cards, please choose Team` },
-      { status: 400 },
-    );
+  if (!lines) {
+    if (!TIERS.includes(tier)) {
+      return NextResponse.json({ error: "Choose a card type" }, { status: 400 });
+    }
+    if (typeof quantity !== "number" || !Number.isInteger(quantity) || quantity < 1 || quantity > 200) {
+      return NextResponse.json({ error: "Invalid quantity" }, { status: 400 });
+    }
+    if (tier === "team" && quantity < TEAM_MIN_CARDS) {
+      return NextResponse.json(
+        { error: `Team orders need at least ${TEAM_MIN_CARDS} cards` },
+        { status: 400 },
+      );
+    }
+    // Essential/Premium are single-person cards; 5+ of one design is Team.
+    if (tier !== "team" && quantity > SINGLE_TIER_MAX_CARDS) {
+      return NextResponse.json(
+        { error: `For ${TEAM_MIN_CARDS} or more cards, please choose Team` },
+        { status: 400 },
+      );
+    }
   }
 
   // Open-order limit: unpaid orders cannot pile up. Prices are never
@@ -157,48 +225,105 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: DELIVERY_AREA_MESSAGE }, { status: 400 });
   }
 
-  // The order is built from the saved design, snapshotted so later
-  // design edits never change what gets printed.
-  const { data: design } = await supabase
-    .from("card_designs")
-    .select("*")
-    .eq("user_id", user.id)
-    .maybeSingle();
-  if (!design) {
-    return NextResponse.json(
-      { error: "Save a card design first, then order it" },
-      { status: 400 },
-    );
-  }
-  if (tier !== "team" && design.tier !== tier) {
-    return NextResponse.json(
-      { error: `Your saved design is ${design.tier}. Save a ${tier} design first.` },
-      { status: 400 },
-    );
-  }
-
   const { data: profile } = await supabase
     .from("profiles")
     .select("username, full_name")
     .eq("id", user.id)
     .maybeSingle();
 
-  // Per-card details: team entries come from the form; single-tier
-  // orders repeat the saved design's name/title/company.
-  let cards = parseCards(body.cards, quantity);
-  if (tier === "team" && !cards) {
-    return NextResponse.json(
-      { error: "Add the name for every team card" },
-      { status: 400 },
-    );
-  }
-  if (!cards) {
-    cards = Array.from({ length: quantity }, () => ({
-      displayName: (design.display_name as string) || profile?.full_name || contactName,
-      title: (design.title as string | null) ?? null,
-      company: (design.company as string | null) ?? null,
-      username: profile?.username ?? null,
+  // One order_cards row per physical card, each carrying its own design
+  // snapshot (snake_case, cardDesignFromRow-shaped) so later design
+  // edits never change what gets printed, and per-card commission on
+  // delivery counts every card exactly as before.
+  type OrderCardRow = {
+    tier: CardTier;
+    unit_price_ngn: number;
+    display_name: string;
+    title: string | null;
+    company: string | null;
+    username: string | null;
+    design: Record<string, unknown>;
+    status: string;
+  };
+  let orderCards: OrderCardRow[];
+  // orders.design_snapshot keeps the (first) design for back-compat;
+  // order_cards.design is the per-card truth.
+  let designSnapshot: Record<string, unknown>;
+  let priceItems: { tier: CardTier; quantity: number }[];
+
+  if (lines) {
+    // Cart designs were validated above; no saved design is needed.
+    orderCards = lines.flatMap((line) => {
+      const snapshot = designToSnapshot(line.design);
+      return Array.from({ length: line.quantity }, () => ({
+        tier: line.design.tier,
+        unit_price_ngn: CARD_PRICES[line.design.tier],
+        display_name: line.design.displayName,
+        title: line.design.title || null,
+        company: line.design.company || null,
+        username: profile?.username ?? null,
+        design: snapshot,
+        status: "pending",
+      }));
+    });
+    designSnapshot = designToSnapshot(lines[0].design);
+    priceItems = lines.map((line) => ({
+      tier: line.design.tier,
+      quantity: line.quantity,
     }));
+  } else {
+    const singleQuantity = quantity as number;
+    // The order is built from the saved design, snapshotted so later
+    // design edits never change what gets printed.
+    const { data: design } = await supabase
+      .from("card_designs")
+      .select("*")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (!design) {
+      return NextResponse.json(
+        { error: "Save a card design first, then order it" },
+        { status: 400 },
+      );
+    }
+    if (tier !== "team" && design.tier !== tier) {
+      return NextResponse.json(
+        { error: `Your saved design is ${design.tier}. Save a ${tier} design first.` },
+        { status: 400 },
+      );
+    }
+
+    // Per-card details: team entries come from the form; single-tier
+    // orders repeat the saved design's name/title/company.
+    let cards = parseCards(body.cards, singleQuantity);
+    if (tier === "team" && !cards) {
+      return NextResponse.json(
+        { error: "Add the name for every team card" },
+        { status: 400 },
+      );
+    }
+    if (!cards) {
+      cards = Array.from({ length: singleQuantity }, () => ({
+        displayName: (design.display_name as string) || profile?.full_name || contactName,
+        title: (design.title as string | null) ?? null,
+        company: (design.company as string | null) ?? null,
+        username: profile?.username ?? null,
+      }));
+    }
+
+    designSnapshot = { ...design };
+    delete designSnapshot.user_id;
+    orderCards = cards.map((card) => ({
+      tier,
+      unit_price_ngn: CARD_PRICES[tier],
+      display_name: card.displayName,
+      title: card.title,
+      company: card.company,
+      username: card.username,
+      design: designSnapshot,
+      status: "pending",
+    }));
+    priceItems = [{ tier, quantity: singleQuantity }];
   }
 
   // Referral code: validated server-side, discount from the partner row.
@@ -237,7 +362,7 @@ export async function POST(request: Request) {
 
   let priced;
   try {
-    priced = priceOrder([{ tier, quantity }], {
+    priced = priceOrder(priceItems, {
       discountPercent,
       deliveryNgn: DELIVERY_FEE_NGN,
     });
@@ -247,9 +372,6 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
-
-  const designSnapshot = { ...design };
-  delete (designSnapshot as Record<string, unknown>).user_id;
 
   // Insert order (retry once on a reference collision), then its cards.
   let order: Record<string, unknown> | null = null;
@@ -316,17 +438,7 @@ export async function POST(request: Request) {
   }
 
   const { error: cardsError } = await supabase.from("order_cards").insert(
-    cards.map((card) => ({
-      order_id: order.id,
-      tier,
-      unit_price_ngn: CARD_PRICES[tier],
-      display_name: card.displayName,
-      title: card.title,
-      company: card.company,
-      username: card.username,
-      design: designSnapshot,
-      status: "pending",
-    })),
+    orderCards.map((card) => ({ order_id: order.id, ...card })),
   );
   if (cardsError) {
     console.error("Order cards create failed:", cardsError.code);

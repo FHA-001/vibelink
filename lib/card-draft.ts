@@ -1,6 +1,6 @@
 import {
   FONT_KEYS,
-  LAYOUTS,
+  ALL_LAYOUTS,
   LOGO_MAX_CHARS,
   TEXT_LIMITS,
   TEXT_SCALE_MAX,
@@ -67,7 +67,7 @@ export function loadCardDraft(): CardDesign | null {
 
     const design: CardDesign = {
       tier: pick(row.tier, CARD_TIERS, "essential"),
-      layout: pick(row.layout, LAYOUTS, "classic"),
+      layout: pick(row.layout, ALL_LAYOUTS, "classic"),
       font: pick(row.font, FONT_KEYS, "modern"),
       bgColor: normalizeHex(typeof row.bgColor === "string" ? row.bgColor : null) ?? "#FBF8F0",
       accent: normalizeHex(typeof row.accent === "string" ? row.accent : null) ?? "#2A9D8F",

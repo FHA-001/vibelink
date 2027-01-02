@@ -14,12 +14,12 @@ import { toast } from "@/components/ui/use-toast";
 import { PaymentPanel, authToken } from "@/components/orders/payment-panel";
 import { CheckoutSteps, OrderSuccessMark } from "@/components/orders/checkout-steps";
 import { PageIn } from "@/components/motion";
-import { Minus, Plus } from "lucide-react";
+import { Minus, Plus, Trash2 } from "lucide-react";
 import { ConfirmButton } from "@/components/motion/confirm-button";
 import { ConfettiLite } from "@/components/motion/confetti-lite";
 import { captureReferralCode } from "@/lib/referral";
 import { getCurrentUser, getUserProfile } from "@/lib/auth";
-import { getMyCardDesign, TIER_LABELS, type CardDesign } from "@/lib/card-design";
+import { getMyCardDesign, LAYOUT_LABELS, TIER_LABELS, type CardDesign } from "@/lib/card-design";
 import { CARD_PRICES, formatNaira } from "@/lib/card-pricing";
 import { createClient } from "@/lib/supabase";
 import {
@@ -30,6 +30,14 @@ import {
   priceOrder,
   type CardTier,
 } from "@/lib/partner-orders";
+import {
+  MAX_LINE_QUANTITY,
+  clearCart,
+  readCart,
+  removeFromCart,
+  updateCartQuantity,
+  type OrderCartLine,
+} from "@/lib/order-cart";
 
 type TeamMember = { displayName: string; title: string; company: string; username: string };
 type PlacedOrder = { id: string; reference: string; total_ngn: number };
@@ -44,6 +52,11 @@ export default function CheckoutPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [design, setDesign] = useState<CardDesign | null>(null);
+  // Multi-design cart (from "Add this design to my order" in the
+  // designer). When it has lines, checkout orders those designs
+  // together instead of the single saved design, one delivery fee.
+  const [cartLines, setCartLines] = useState<OrderCartLine[]>([]);
+  const cartMode = cartLines.length > 0;
   const [tier, setTier] = useState<CardTier>("essential");
   const [quantity, setQuantity] = useState(1);
   // Free-typing text for the quantity box; clamped to `quantity` on blur
@@ -79,9 +92,13 @@ export default function CheckoutPage() {
         getMyCardDesign(),
         getUserProfile(user.id),
       ]);
+      const cart = readCart();
+      setCartLines(cart);
       setDesign(saved);
       if (saved) setTier(saved.tier);
-      setContactName(profile?.full_name ?? saved?.displayName ?? "");
+      setContactName(
+        profile?.full_name ?? saved?.displayName ?? cart[0]?.design.displayName ?? "",
+      );
       setContactEmail(user.email ?? "");
       setLoading(false);
       // Referral link (?ref=CODE here or on /cards): prefill + validate.
@@ -171,14 +188,25 @@ export default function CheckoutPage() {
 
   const priced = useMemo(() => {
     try {
-      return priceOrder([{ tier, quantity }], {
+      const items = cartMode
+        ? cartLines.map((line) => ({ tier: line.design.tier, quantity: line.quantity }))
+        : [{ tier, quantity }];
+      return priceOrder(items, {
         discountPercent,
         deliveryNgn: DELIVERY_FEE_NGN,
       });
     } catch {
       return null;
     }
-  }, [tier, quantity, discountPercent]);
+  }, [cartMode, cartLines, tier, quantity, discountPercent]);
+
+  function changeLineQuantity(id: string, quantity: number) {
+    setCartLines(updateCartQuantity(id, quantity));
+  }
+
+  function removeLine(id: string) {
+    setCartLines(removeFromCart(id));
+  }
 
   async function validateCode(raw: string) {
     const code = raw.trim().toUpperCase();
@@ -197,7 +225,7 @@ export default function CheckoutPage() {
 
   async function placeOrder() {
     const typed = Number(quantityText);
-    if (!quantityText || typed < quantityMin || typed > quantityMax) {
+    if (!cartMode && (!quantityText || typed < quantityMin || typed > quantityMax)) {
       settleQuantity();
       toast({ title: "Check the quantity", description: "We adjusted it to the allowed range." });
       return;
@@ -213,9 +241,18 @@ export default function CheckoutPage() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          tier,
-          quantity,
-          cards: tier === "team" ? members.slice(0, quantity) : undefined,
+          ...(cartMode
+            ? {
+                lines: cartLines.map((line) => ({
+                  design: line.design,
+                  quantity: line.quantity,
+                })),
+              }
+            : {
+                tier,
+                quantity,
+                cards: tier === "team" ? members.slice(0, quantity) : undefined,
+              }),
           contactName,
           contactEmail,
           contactPhone,
@@ -231,6 +268,10 @@ export default function CheckoutPage() {
         order?: PlacedOrder;
       };
       if (!res.ok || !json.order) throw new Error(json.error ?? "Could not place order");
+      if (cartMode) {
+        clearCart();
+        setCartLines([]);
+      }
       // Hold the success tick briefly before the payment panel replaces the form.
       setJustPlaced(true);
       await new Promise((resolve) => setTimeout(resolve, 750));
@@ -271,7 +312,7 @@ export default function CheckoutPage() {
 
           {loading ? (
             <p className="text-sm text-muted-foreground">Loading your design...</p>
-          ) : !design ? (
+          ) : !design && !cartMode ? (
             <div className="rounded-2xl border border-border bg-card p-4">
               <p className="text-sm text-muted-foreground">
                 Save a card design first, then come back to order it.
@@ -311,7 +352,89 @@ export default function CheckoutPage() {
           ) : (
             <>
               <section className="space-y-4 rounded-2xl border border-border bg-card p-4">
-                <h2 className="font-heading text-lg font-semibold text-navy-ink">Your card</h2>
+                <h2 className="font-heading text-lg font-semibold text-navy-ink">
+                  {cartMode ? "Your designs" : "Your card"}
+                </h2>
+                {cartMode ? (
+                  <>
+                    <p className="text-sm text-muted-foreground">
+                      {cartLines.length} {cartLines.length === 1 ? "design" : "designs"} in
+                      one order, delivered together for one delivery fee.
+                    </p>
+                    <ul className="space-y-3">
+                      {cartLines.map((line) => (
+                        <li
+                          key={line.id}
+                          className="space-y-3 rounded-xl border border-border p-3"
+                        >
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="min-w-0">
+                              <p className="truncate font-semibold text-navy-ink">
+                                {line.design.displayName || "No name yet"}
+                              </p>
+                              <p className="text-sm text-muted-foreground">
+                                {TIER_LABELS[line.design.tier]} -{" "}
+                                {LAYOUT_LABELS[line.design.layout] ?? line.design.layout} layout
+                                {" - "}
+                                {formatNaira(CARD_PRICES[line.design.tier])} per card
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              aria-label={`Remove ${line.design.displayName || "this design"} from your order`}
+                              onClick={() => removeLine(line.id)}
+                              className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-input px-3 text-sm font-medium text-destructive transition-colors hover:border-destructive/60"
+                            >
+                              <Trash2 className="size-4" aria-hidden="true" />
+                              Remove
+                            </button>
+                          </div>
+                          <div className="flex items-center justify-between gap-3">
+                            <div className="flex items-stretch gap-2">
+                              <button
+                                type="button"
+                                aria-label="One fewer of this design"
+                                onClick={() => changeLineQuantity(line.id, line.quantity - 1)}
+                                disabled={line.quantity <= 1}
+                                className="flex min-h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-input bg-card text-navy-ink transition-colors hover:border-primary/60 disabled:opacity-40"
+                              >
+                                <Minus className="size-4" />
+                              </button>
+                              <span
+                                aria-label={`Quantity for ${line.design.displayName || "this design"}`}
+                                className="flex min-h-11 w-14 items-center justify-center rounded-xl border border-input text-base font-semibold"
+                              >
+                                {line.quantity}
+                              </span>
+                              <button
+                                type="button"
+                                aria-label="One more of this design"
+                                onClick={() => changeLineQuantity(line.id, line.quantity + 1)}
+                                disabled={line.quantity >= MAX_LINE_QUANTITY}
+                                className="flex min-h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-input bg-card text-navy-ink transition-colors hover:border-primary/60 disabled:opacity-40"
+                              >
+                                <Plus className="size-4" />
+                              </button>
+                            </div>
+                            <p className="font-semibold text-navy-ink">
+                              {formatNaira(CARD_PRICES[line.design.tier] * line.quantity)}
+                            </p>
+                          </div>
+                          <p className="text-xs text-muted-foreground">
+                            Up to {MAX_LINE_QUANTITY} copies of each design.
+                          </p>
+                        </li>
+                      ))}
+                    </ul>
+                    <Link
+                      href="/cards/design"
+                      className="inline-flex min-h-11 items-center font-semibold text-gold"
+                    >
+                      Design another card
+                    </Link>
+                  </>
+                ) : design ? (
+                  <>
                 <p className="text-sm text-muted-foreground">
                   Saved design: {TIER_LABELS[design.tier]} - {design.displayName || "no name yet"}
                 </p>
@@ -408,6 +531,8 @@ export default function CheckoutPage() {
                     ))}
                   </div>
                 )}
+                  </>
+                ) : null}
               </section>
 
               <section className="space-y-4 rounded-2xl border border-border bg-card p-4">

@@ -72,6 +72,11 @@ export type PricedOrder = {
  * Price an order. The referral discount applies to the card subtotal
  * only, never to delivery. Team cards require at least TEAM_MIN_CARDS
  * team cards in the order.
+ *
+ * Each item is one design. Essential/Premium designs are capped at
+ * SINGLE_TIER_MAX_CARDS copies each (5+ of the same design is a Team
+ * order), but one order can hold several different designs, so the
+ * non-team total may exceed that cap across designs.
  */
 export function priceOrder(
   items: OrderItem[],
@@ -88,8 +93,16 @@ export function priceOrder(
   let teamCount = 0;
   let subtotalNgn = 0;
   for (const item of items) {
+    if (!(item.tier in CARD_PRICES)) {
+      throw new Error("Unknown card type");
+    }
     if (!Number.isInteger(item.quantity) || item.quantity < 1) {
       throw new Error("quantity must be a positive integer");
+    }
+    if (item.tier !== "team" && item.quantity > SINGLE_TIER_MAX_CARDS) {
+      throw new Error(
+        `For ${TEAM_MIN_CARDS} or more cards, please choose Team`,
+      );
     }
     cardCount += item.quantity;
     if (item.tier === "team") teamCount += item.quantity;
@@ -98,11 +111,6 @@ export function priceOrder(
   if (cardCount === 0) throw new Error("An order needs at least one card");
   if (teamCount > 0 && teamCount < TEAM_MIN_CARDS) {
     throw new Error(`Team orders need at least ${TEAM_MIN_CARDS} cards`);
-  }
-  if (teamCount === 0 && cardCount > SINGLE_TIER_MAX_CARDS) {
-    throw new Error(
-      `For ${TEAM_MIN_CARDS} or more cards, please choose Team`,
-    );
   }
 
   const discountNgn = Math.round((subtotalNgn * discountPercent) / 100);
